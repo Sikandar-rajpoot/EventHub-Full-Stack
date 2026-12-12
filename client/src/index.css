@@ -1,0 +1,85 @@
+
+/* EVENTHUB - PROFESSIONAL DESIGN */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #f8f7ff;
+  color: #23213d;
+}
+
+header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #241257, #6941d9, #a26af7);
+  color: white;
+  padding: 65px 50px;
+  border-radius: 25px;
+  box-shadow: 0 20px 45px rgba(87, 54, 180, 0.18);
+}
+
+header::after {
+  content: "✦";
+  position: absolute;
+  right: 8%;
+  top: 10%;
+  font-size: 160px;
+  color: rgba(255,255,255,0.12);
+}
+
+header h1 {
+  color: white;
+  font-size: clamp(36px, 5vw, 60px);
+  letter-spacing: -2px;
+  margin: 0 0 15px;
+}
+
+header p {
+  color: #ede5ff;
+  font-size: 21px;
+  margin: 0;
+}
+
+hr {
+  display: none;
+}
+
+main {
+  max-width: 1100px;
+  margin: 50px auto;
+}
+
+main h2 {
+  color: #241257;
+  font-size: 30px;
+  letter-spacing: -0.8px;
+  margin-top: 38px;
+}
+
+main p {
+  color: #6c6887;
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+main h2:nth-of-type(2) {
+  margin-top: 65px;
+  padding-top: 25px;
+  border-top: 1px solid #e7e1fa;
+}
+
+@media (max-width: 600px) {
+  header {
+    padding: 45px 25px;
+  }
+
+  main {
+    margin: 30px auto;
+  }
+
+  main h2 {
+    font-size: 25px;
+  }
+}

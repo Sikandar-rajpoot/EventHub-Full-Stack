@@ -1,0 +1,873 @@
+
+/* ==========================================
+   EVENTHUB - PREMIUM CINEMATIC 3D EFFECTS
+   ========================================== */
+
+/* 3D SCENE */
+
+.eh3d-scene {
+  perspective: 1200px;
+  perspective-origin: center;
+}
+
+/* ==========================================
+   EVENT CARDS 3D EFFECT
+   ========================================== */
+
+.eh3d-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: translateZ(0);
+  transition:
+    transform 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eh3d-card:hover {
+    transform:
+      translateY(-8px)
+      rotateX(3deg)
+      rotateY(-3deg);
+
+    box-shadow:
+      0 22px 45px rgba(0, 0, 0, 0.3),
+      0 0 25px rgba(255, 128, 109, 0.12);
+  }
+}
+
+/* ==========================================
+   CINEMATIC CARD GLOW
+   ========================================== */
+
+.eh3d-glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.eh3d-glow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 128, 109, 0.25),
+    transparent 45%,
+    rgba(134, 231, 221, 0.15)
+  );
+
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+
+  transition: opacity 0.4s ease;
+}
+
+@media (hover: hover) {
+  .eh3d-glow:hover::before {
+    opacity: 1;
+  }
+}
+
+/* ==========================================
+   SMOOTH REVEAL
+   ========================================== */
+
+@keyframes eh3dReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eh3d-reveal {
+  animation: eh3dReveal 0.65s ease-out both;
+}
+
+/* ==========================================
+   HERO 3D FIX
+   ========================================== */
+
+.eh-container.eh-hero {
+  position: relative !important;
+  isolation: isolate !important;
+}
+
+/* Keep original heading & buttons visible */
+
+.eh-container.eh-hero > .eh-hero-inner {
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+/* ==========================================
+   FLOATING VIP TICKET - VISIBILITY FIX
+   ========================================== */
+
+.eh-container.eh-hero > .eh3d-floating-ticket {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  position: absolute !important;
+
+  top: 50% !important;
+  right: 5% !important;
+  left: auto !important;
+  bottom: auto !important;
+
+  width: 255px !important;
+  max-width: 30%;
+
+  padding: 18px !important;
+
+  z-index: 100 !important;
+
+  border-radius: 20px !important;
+  border: 1px solid rgba(
+    255, 255, 255, 0.38
+  ) !important;
+
+  color: #ffffff !important;
+
+  background: linear-gradient(
+    145deg,
+    rgba(44, 65, 101, 0.98),
+    rgba(10, 17, 37, 0.99)
+  ) !important;
+
+  box-shadow:
+    0 32px 65px rgba(0, 0, 0, 0.55),
+    0 0 45px rgba(255, 128, 109, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25)
+    !important;
+
+  pointer-events: none;
+
+  transform-origin: center;
+
+  animation:
+    eh3dTicketFloat 5s ease-in-out infinite
+    !important;
+}
+
+/* ==========================================
+   TICKET HEADER
+   ========================================== */
+
+.eh3d-ticket-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  color: #86e7dd;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.eh3d-ticket-top span:last-child {
+  color: #ff967f;
+}
+
+/* ==========================================
+   TICKET ART
+   ========================================== */
+
+.eh3d-ticket-art {
+  display: grid;
+  place-items: center;
+
+  height: 135px;
+  margin: 16px 0;
+
+  border-radius: 13px;
+
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(255, 128, 109, 0.55),
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #482e74,
+      #141f40 70%
+    );
+
+  box-shadow:
+    inset 0 0 35px rgba(0, 0, 0, 0.22);
+}
+
+.eh3d-ticket-art span {
+  color: #ff917d;
+
+  font-size: 84px;
+  line-height: 1;
+
+  text-shadow:
+    0 0 35px rgba(255, 128, 109, 0.65);
+}
+
+/* ==========================================
+   TICKET TEXT
+   ========================================== */
+
+.eh3d-ticket-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.eh3d-ticket-bottom > span {
+  color: #86e7dd;
+
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.eh3d-ticket-bottom strong {
+  color: #ffffff;
+
+  font-size: 17px;
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.eh3d-ticket-bottom small {
+  color: #abb9d2;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+/* ==========================================
+   TICKET STUB
+   ========================================== */
+
+.eh3d-ticket-stub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  margin-top: 18px;
+  padding-top: 14px;
+
+  border-top: 2px dashed
+    rgba(255, 255, 255, 0.25);
+
+  color: #ffad99;
+
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+/* ==========================================
+   FLOATING ANIMATION
+   ========================================== */
+
+@keyframes eh3dTicketFloat {
+  0%,
+  100% {
+    transform:
+      perspective(900px)
+      translateY(-50%)
+      rotateY(-12deg)
+      rotateZ(5deg);
+  }
+
+  50% {
+    transform:
+      perspective(900px)
+      translateY(calc(-50% - 13px))
+      rotateY(-5deg)
+      rotateZ(2deg);
+  }
+}
+
+/* ==========================================
+   RESPONSIVE - TABLET
+   ========================================== */
+
+@media (max-width: 1050px) and (min-width: 821px) {
+  .eh-container.eh-hero > .eh3d-floating-ticket {
+    width: 200px !important;
+    right: 3% !important;
+    padding: 13px !important;
+  }
+
+  .eh3d-ticket-art {
+    height: 100px;
+    margin: 10px 0;
+  }
+
+  .eh3d-ticket-art span {
+    font-size: 60px;
+  }
+
+  .eh3d-ticket-bottom strong {
+    font-size: 13px;
+  }
+}
+
+/* ==========================================
+   RESPONSIVE - MOBILE
+   ========================================== */
+
+@media (max-width: 820px) {
+  .eh-container.eh-hero > .eh3d-floating-ticket {
+    display: none !important;
+  }
+
+  .eh3d-card {
+    transform: none;
+  }
+}
+
+/* ==========================================
+   REDUCED MOTION
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .eh3d-card,
+  .eh3d-glow,
+  .eh3d-reveal {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .eh-container.eh-hero > .eh3d-floating-ticket {
+    animation: none !important;
+
+    transform:
+      translateY(-50%)
+      rotateZ(5deg) !important;
+  }
+}
+
+/* =========================================
+   EVENTHUB CINEMATIC SCROLL REVEAL
+   ========================================= */
+
+@keyframes eh3dScrollReveal {
+  from {
+    opacity: 0;
+    transform: translateY(45px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Smooth animation while scrolling */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .eh-event-grid {
+      animation: eh3dScrollReveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+/* ====================================
+   BABY STEP 111
+   INTERACTIVE MOUSE 3D PARALLAX
+   ==================================== */
+
+.eh3d-floating-ticket {
+  backface-visibility: hidden;
+}
+
+/* Preserve floating + add mouse rotation */
+
+@keyframes eh3dTicketFloat {
+  0%,
+  100% {
+    transform:
+      perspective(900px)
+      translateY(-50%)
+      rotateX(var(--eh3d-mouse-y, 0deg))
+      rotateY(
+        calc(-12deg + var(--eh3d-mouse-x, 0deg))
+      )
+      rotateZ(5deg);
+  }
+
+  50% {
+    transform:
+      perspective(900px)
+      translateY(calc(-50% - 13px))
+      rotateX(var(--eh3d-mouse-y, 0deg))
+      rotateY(
+        calc(-5deg + var(--eh3d-mouse-x, 0deg))
+      )
+      rotateZ(2deg);
+  }
+}
+
+/* =====================================
+   BABY STEP 112 - CINEMATIC TICKET SHINE
+   ===================================== */
+
+.eh-container.eh-hero > .eh3d-floating-ticket {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Moving light reflection */
+
+.eh3d-floating-ticket::after {
+  content: "";
+  position: absolute;
+
+  top: -50%;
+  left: -120%;
+
+  width: 75%;
+  height: 200%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.18),
+    rgba(134, 231, 221, 0.15),
+    transparent
+  );
+
+  transform: rotate(22deg);
+  pointer-events: none;
+  z-index: 5;
+
+  animation: eh3dShine 7s ease-in-out infinite;
+}
+
+@keyframes eh3dShine {
+  0%, 15% {
+    left: -120%;
+  }
+
+  45%, 100% {
+    left: 160%;
+  }
+}
+
+/* Improve animation performance */
+
+.eh3d-floating-ticket::after {
+  will-change: left;
+}
+
+/* Respect reduced-motion settings */
+
+@media (prefers-reduced-motion: reduce) {
+  .eh3d-floating-ticket::after {
+    animation: none !important;
+    display: none;
+  }
+}
+
+/* ==================================
+   STEP 113 - CINEMATIC AMBIENT LIGHT
+   ================================== */
+
+.eh3d-ambient-light {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+
+  background:
+    radial-gradient(
+      circle at 78% 45%,
+      rgba(255, 128, 109, 0.18),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at 20% 75%,
+      rgba(134, 231, 221, 0.10),
+      transparent 35%
+    );
+
+  opacity: 0.8;
+
+  animation:
+    eh3dAmbientMove 12s ease-in-out infinite alternate;
+}
+
+@keyframes eh3dAmbientMove {
+  from {
+    opacity: 0.55;
+    transform: translate3d(-8px, 0, 0);
+  }
+
+  to {
+    opacity: 0.9;
+    transform: translate3d(8px, -6px, 0);
+  }
+}
+
+/* PERFORMANCE */
+
+@media (max-width: 820px),
+       (prefers-reduced-motion: reduce) {
+  .eh3d-ambient-light {
+    animation: none;
+  }
+}
+
+/* =====================================
+   EVENTHUB - VISIBLE CINEMATIC LIGHTING
+   ===================================== */
+
+.eh-container.eh-hero > .eh3d-ambient-light {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  display: block !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  border-radius: inherit;
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      ellipse at 80% 42%,
+      rgba(255, 105, 80, 0.34) 0%,
+      rgba(255, 105, 80, 0.12) 26%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 22% 78%,
+      rgba(50, 220, 225, 0.22) 0%,
+      transparent 45%
+    ) !important;
+
+  animation: none !important;
+}
+
+/* MOVING CONCERT SPOTLIGHT */
+
+.eh3d-ambient-light::before {
+  content: "";
+  position: absolute;
+  top: -65%;
+  right: 8%;
+  width: 38%;
+  height: 190%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 170, 112, 0.22),
+    rgba(255, 128, 109, 0.12),
+    transparent
+  );
+
+  filter: blur(22px);
+  transform: rotate(-20deg);
+  animation: eh3dSpotlight 8s ease-in-out infinite alternate;
+}
+
+/* SECOND SOFT LIGHT */
+
+.eh3d-ambient-light::after {
+  content: "";
+  position: absolute;
+  bottom: -30%;
+  left: -15%;
+  width: 65%;
+  height: 85%;
+
+  background: radial-gradient(
+    ellipse,
+    rgba(75, 230, 220, 0.22),
+    transparent 70%
+  );
+
+  filter: blur(28px);
+  animation: eh3dGlowPulse 6s ease-in-out infinite alternate;
+}
+
+@keyframes eh3dSpotlight {
+  from {
+    transform: translateX(-24px) rotate(-24deg);
+    opacity: 0.5;
+  }
+
+  to {
+    transform: translateX(28px) rotate(-12deg);
+    opacity: 1;
+  }
+}
+
+@keyframes eh3dGlowPulse {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-12px);
+  }
+}
+
+/* MOBILE PERFORMANCE */
+
+@media (max-width: 820px),
+       (prefers-reduced-motion: reduce) {
+  .eh3d-ambient-light::before,
+  .eh3d-ambient-light::after {
+    animation: none !important;
+  }
+}
+
+/* =====================================
+   STEP 115 - PREMIUM 3D EVENT CARDS
+   ===================================== */
+
+.eh-event-grid .eh-event-card.eh3d-card {
+  position: relative;
+  border: 1px solid rgba(134, 231, 221, 0.16);
+  border-radius: 20px;
+
+  background: linear-gradient(
+    145deg,
+    #1b2940,
+    #10192c
+  );
+
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  transform-style: preserve-3d;
+
+  transition:
+    transform 0.45s ease,
+    box-shadow 0.45s ease,
+    border-color 0.45s ease;
+}
+
+/* Smooth image zoom */
+
+.eh-event-grid .eh-event-card img {
+  transition: transform 0.6s ease;
+}
+
+/* Floating glow reflection */
+
+.eh-event-grid .eh-event-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+
+  background: linear-gradient(
+    130deg,
+    rgba(134, 231, 221, 0.08),
+    transparent 40%,
+    rgba(255, 128, 109, 0.10)
+  );
+
+  opacity: 0;
+  pointer-events: none;
+
+  transition: opacity 0.4s ease;
+}
+
+/* Desktop 3D hover */
+
+@media (hover: hover) and (pointer: fine) {
+  .eh-event-grid .eh-event-card.eh3d-card:hover {
+    transform:
+      perspective(1000px)
+      translateY(-12px)
+      rotateX(3deg)
+      rotateY(-3deg);
+
+    border-color: rgba(255, 128, 109, 0.65);
+
+    box-shadow:
+      0 28px 55px rgba(0, 0, 0, 0.45),
+      0 0 32px rgba(255, 128, 109, 0.14);
+  }
+
+  .eh-event-grid .eh-event-card:hover img {
+    transform: scale(1.06);
+  }
+
+  .eh-event-grid .eh-event-card:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Mobile performance */
+
+@media (hover: none), (pointer: coarse) {
+  .eh-event-grid .eh-event-card.eh3d-card {
+    transform: none;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .eh-event-grid .eh-event-card.eh3d-card,
+  .eh-event-grid .eh-event-card img,
+  .eh-event-grid .eh-event-card::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ========================================
+   STEP 116 - CINEMATIC CARD SCROLL REVEAL
+   ======================================== */
+
+@keyframes eh3dCardIlluminate {
+  from {
+    opacity: 0.55;
+    filter: brightness(0.75) saturate(0.75);
+  }
+
+  to {
+    opacity: 1;
+    filter: brightness(1) saturate(1);
+  }
+}
+
+/* Reveal cards while scrolling */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+
+    .eh-event-grid .eh-event-card.eh3d-card {
+      animation: eh3dCardIlluminate linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+
+    /* Slight stagger for a cinematic feel */
+
+    .eh-event-grid .eh-event-card:nth-child(2) {
+      animation-range: entry 5% entry 60%;
+    }
+
+    .eh-event-grid .eh-event-card:nth-child(3) {
+      animation-range: entry 10% entry 70%;
+    }
+  }
+}
+
+/* =========================================
+   STEP 117 - CINEMATIC CARD SHINE
+   ========================================= */
+
+/* Light reflection overlay */
+
+.eh-event-grid .eh-event-card.eh3d-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(134, 231, 221, 0.08) 40%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 128, 109, 0.12) 60%,
+    transparent 75%
+  );
+
+  background-size: 250% 100%;
+  background-position: 100% center;
+
+  opacity: 0;
+
+  transition:
+    opacity 0.3s ease,
+    background-position 0.85s ease;
+}
+
+/* Shine moves on hover */
+
+@media (hover: hover) and (pointer: fine) {
+  .eh-event-grid .eh-event-card.eh3d-card:hover::after {
+    opacity: 1;
+    background-position: 0% center;
+  }
+}
+
+/* Respect reduced-motion preference */
+
+@media (prefers-reduced-motion: reduce) {
+  .eh-event-grid .eh-event-card.eh3d-card::after {
+    transition: none !important;
+  }
+}
+
+/* =========================================
+   STEP 118 - CINEMATIC HERO SCROLL DEPTH
+   ========================================= */
+
+@keyframes eh3dHeroScrollDepth {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0.35;
+    transform: translateY(-35px) scale(0.94);
+  }
+}
+
+/* Hero text moves back while scrolling */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .eh-container.eh-hero .eh-hero-inner {
+      animation: eh3dHeroScrollDepth linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 85%;
+    }
+  }
+}
+
+/* Better rendering performance */
+
+.eh-container.eh-hero .eh-hero-inner {
+  backface-visibility: hidden;
+}
+
+/* Keep mobile experience lightweight */
+
+@media (max-width: 820px) {
+  .eh-container.eh-hero .eh-hero-inner {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,1155 @@
+
+import { useState } from "react";
+
+import MyBookings from "./pages/MyBookings";
+import Auth from "./pages/Auth";
+import Dashboard from "./pages/Dashboard";
+import Profile from "./pages/Profile";
+import AdminDashboard from "./pages/AdminDashboard";
+import EventForm from "./pages/EventForm";
+import MobileNav from "./components/MobileNav";
+
+import "./App.css";
+
+// ======================================
+// DEMO EVENTS
+// ======================================
+
+const initialEvents = [
+  {
+    id: 1,
+    title: "Live Music Concert",
+    category: "Music",
+    date: "19 December 2026",
+    location: "Lahore, Pakistan",
+    price: 2500,
+    description:
+      "Experience an unforgettable night of live music, amazing performances and entertainment.",
+    image:
+      "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&q=85"
+  },
+  {
+    id: 2,
+    title: "Technology Conference",
+    category: "Technology",
+    date: "8 January 2027",
+    location: "Islamabad, Pakistan",
+    price: 1500,
+    description:
+      "Explore technology, innovation, artificial intelligence and networking opportunities.",
+    image:
+      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=85"
+  },
+  {
+    id: 3,
+    title: "Creative Art Workshop",
+    category: "Workshop",
+    date: "23 January 2027",
+    location: "Lahore, Pakistan",
+    price: 1200,
+    description:
+      "Join an interactive workshop and explore your creativity with art and painting.",
+    image:
+      "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&q=85"
+  }
+];
+
+// ======================================
+// EVENT CATEGORIES
+// ======================================
+
+const categories = [
+  "All Events",
+  "Music",
+  "Technology",
+  "Workshop"
+];
+
+// ======================================
+// BUTTON STYLES
+// ======================================
+
+const primaryButton = {
+  background: "#6941d9",
+  color: "white",
+  border: "none",
+  borderRadius: "12px",
+  padding: "13px 20px",
+  fontSize: "15px",
+  fontWeight: "bold",
+  cursor: "pointer"
+};
+
+const secondaryButton = {
+  ...primaryButton,
+  background: "#eee7ff",
+  color: "#6941d9"
+};
+
+const inputStyle = {
+  display: "block",
+  width: "100%",
+  padding: "14px",
+  marginTop: "8px",
+  marginBottom: "20px",
+  borderRadius: "10px",
+  border: "1px solid #ddd6f3",
+  background: "white",
+  color: "#241257",
+  fontSize: "15px",
+  boxSizing: "border-box"
+};
+
+// ======================================
+// MAIN APPLICATION
+// ======================================
+
+function App() {
+
+  // PAGE NAVIGATION
+  const [page, setPage] = useState("home");
+
+  // DEMO EVENTS
+  const [events, setEvents] = useState(initialEvents);
+
+  // ADD / EDIT EVENT STATE
+  const [editingEvent, setEditingEvent] = useState(null);
+
+  // SEARCH AND FILTERS
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All Events");
+
+  // EVENT DETAILS
+  const [selectedEvent, setSelectedEvent] = useState(null);
+
+  // BOOKING MODAL
+  const [bookingMode, setBookingMode] = useState(false);
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
+
+  // BOOKING FORM
+  const [customerName, setCustomerName] = useState("");
+  const [email, setEmail] = useState("");
+  const [tickets, setTickets] = useState(1);
+
+  // BOOKINGS DATA
+  const [bookings, setBookings] = useState([]);
+
+  // USER PROFILE
+  const [profile, setProfile] = useState({
+    fullName: "Demo User",
+    email: "demo@example.com",
+    phone: "",
+    city: ""
+  });
+
+  // ======================================
+  // SEARCH AND FILTER EVENTS
+  // ======================================
+
+  const filteredEvents = events.filter((event) => {
+    const text = search.toLowerCase().trim();
+
+    const matchesSearch =
+      event.title.toLowerCase().includes(text) ||
+      event.category.toLowerCase().includes(text) ||
+      event.location.toLowerCase().includes(text);
+
+    const matchesCategory =
+      category === "All Events" ||
+      event.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  // ======================================
+  // MOBILE MENU NAVIGATION
+  // ======================================
+
+  function handleMobileNavigation(destination) {
+    if (
+      destination === "discover" ||
+      destination === "upcoming"
+    ) {
+      document.getElementById(destination)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+      return;
+    }
+
+    setPage(destination);
+  }
+
+  // ======================================
+  // ADMIN - ADD EVENT
+  // ======================================
+
+  function addEvent(eventData) {
+    setEvents((previous) => {
+      const nextId =
+        Math.max(0, ...previous.map((event) => event.id)) + 1;
+
+      return [
+        ...previous,
+        {
+          ...eventData,
+          id: nextId
+        }
+      ];
+    });
+  }
+
+  // ======================================
+  // ADMIN - UPDATE EVENT
+  // ======================================
+
+  function updateEvent(eventId, updatedData) {
+    setEvents((previous) =>
+      previous.map((event) =>
+        event.id === eventId
+          ? {
+              ...event,
+              ...updatedData
+            }
+          : event
+      )
+    );
+  }
+
+  // ======================================
+  // ADMIN - DELETE EVENT
+  // ======================================
+
+  function deleteEvent(eventId) {
+    setEvents((previous) =>
+      previous.filter((event) => event.id !== eventId)
+    );
+  }
+
+  // ======================================
+  // OPEN ADD EVENT PAGE
+  // ======================================
+
+  function openAddEventPage() {
+    setEditingEvent(null);
+    setPage("event-form");
+    window.scrollTo(0, 0);
+  }
+
+  // ======================================
+  // OPEN EDIT EVENT PAGE
+  // ======================================
+
+  function openEditEventPage(event) {
+    setEditingEvent(event);
+    setPage("event-form");
+    window.scrollTo(0, 0);
+  }
+
+  // ======================================
+  // SAVE ADD / EDIT EVENT
+  // ======================================
+
+  function saveEventForm(eventData) {
+    if (editingEvent) {
+      updateEvent(editingEvent.id, eventData);
+    } else {
+      addEvent(eventData);
+    }
+
+    setEditingEvent(null);
+    setPage("admin");
+    window.scrollTo(0, 0);
+  }
+
+  // ======================================
+  // CANCEL ADD / EDIT
+  // ======================================
+
+  function cancelEventForm() {
+    setEditingEvent(null);
+    setPage("admin");
+    window.scrollTo(0, 0);
+  }
+
+  // ======================================
+  // OPEN EVENT DETAILS
+  // ======================================
+
+  function openDetails(event) {
+    setSelectedEvent(event);
+    setBookingMode(false);
+    setBookingConfirmed(false);
+
+    setCustomerName("");
+    setEmail("");
+    setTickets(1);
+  }
+
+  // ======================================
+  // CLOSE EVENT DETAILS
+  // ======================================
+
+  function closeDetails() {
+    setSelectedEvent(null);
+    setBookingMode(false);
+    setBookingConfirmed(false);
+  }
+
+  // ======================================
+  // CREATE DEMO BOOKING
+  // ======================================
+
+  function handleBooking(e) {
+    e.preventDefault();
+
+    if (
+      !selectedEvent ||
+      !Number.isInteger(tickets) ||
+      tickets < 1 ||
+      tickets > 5
+    ) {
+      alert("Please select between 1 and 5 tickets.");
+      return;
+    }
+
+    if (customerName.trim().length < 2) {
+      alert("Please enter your full name.");
+      return;
+    }
+
+    const newBooking = {
+      id: crypto.randomUUID(),
+      event: { ...selectedEvent },
+      name: customerName.trim(),
+      email: email.trim(),
+      tickets: tickets,
+      total: selectedEvent.price * tickets,
+      status: "Confirmed (Demo)"
+    };
+
+    setBookings((previous) => [
+      ...previous,
+      newBooking
+    ]);
+
+    setBookingConfirmed(true);
+  }
+
+  // ======================================
+  // CANCEL BOOKING
+  // ======================================
+
+  function cancelBooking(bookingId) {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this demo booking?"
+    );
+
+    if (!confirmed) return;
+
+    setBookings((previous) =>
+      previous.map((booking) =>
+        booking.id === bookingId
+          ? {
+              ...booking,
+              status: "Cancelled"
+            }
+          : booking
+      )
+    );
+  }
+
+  // ======================================
+  // LOGIN / REGISTRATION PAGE
+  // ======================================
+
+  if (page === "auth") {
+    return (
+      <Auth
+        onBack={() => setPage("home")}
+      />
+    );
+  }
+
+  // ======================================
+  // MY BOOKINGS PAGE
+  // ======================================
+
+  if (page === "bookings") {
+    return (
+      <MyBookings
+        bookings={bookings}
+        onBack={() => setPage("home")}
+        onCancel={cancelBooking}
+      />
+    );
+  }
+
+  // ======================================
+  // USER DASHBOARD
+  // ======================================
+
+  if (page === "dashboard") {
+    return (
+      <Dashboard
+        bookings={bookings}
+        onBack={() => setPage("home")}
+        onMyBookings={() => setPage("bookings")}
+      />
+    );
+  }
+
+  // ======================================
+  // USER PROFILE
+  // ======================================
+
+  if (page === "profile") {
+    return (
+      <Profile
+        profile={profile}
+        onSave={setProfile}
+        onBack={() => setPage("home")}
+      />
+    );
+  }
+
+  // ======================================
+  // SEPARATE ADD / EDIT EVENT PAGE
+  // ======================================
+
+  if (page === "event-form") {
+    return (
+      <EventForm
+        key={editingEvent?.id ?? "new-event"}
+        event={editingEvent}
+        onSave={saveEventForm}
+        onCancel={cancelEventForm}
+      />
+    );
+  }
+
+  // ======================================
+  // ADMIN DASHBOARD
+  // ======================================
+
+  if (page === "admin") {
+    return (
+      <AdminDashboard
+        events={events}
+        bookings={bookings}
+
+        onAddEvent={addEvent}
+        onUpdateEvent={updateEvent}
+        onDeleteEvent={deleteEvent}
+
+        onOpenAddEvent={openAddEventPage}
+        onOpenEditEvent={openEditEventPage}
+
+        onBack={() => setPage("home")}
+      />
+    );
+  }
+
+  // ======================================
+  // HOMEPAGE
+  // ======================================
+
+  return (
+    <div
+      className="eh-home"
+      style={{
+        minHeight: "100vh",
+        width: "100%",
+        padding: "30px",
+        backgroundColor: "#f8f7ff",
+        color: "#241257",
+        fontFamily: "Arial, sans-serif",
+        boxSizing: "border-box"
+      }}
+    >
+
+      {/* RESPONSIVE STYLES */}
+
+      <style>{`
+        @media (max-width: 600px) {
+
+          .eh-desktop-nav {
+            display: none !important;
+          }
+
+          .eh-home {
+            padding: 15px !important;
+          }
+
+          .eh-home header {
+            border-radius: 18px;
+          }
+
+        }
+      `}</style>
+
+      {/* ======================================
+          MOBILE NAVIGATION
+      ====================================== */}
+
+      <MobileNav
+        onNavigate={handleMobileNavigation}
+        bookingsCount={bookings.length}
+      />
+
+      {/* ======================================
+          DESKTOP NAVIGATION
+      ====================================== */}
+
+      <nav
+        className="eh-desktop-nav"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "20px",
+          background: "white",
+          padding: "20px 30px",
+          borderRadius: "18px",
+          marginBottom: "25px",
+          boxShadow:
+            "0 8px 30px rgba(40,20,100,0.08)"
+        }}
+      >
+
+        <h2
+          style={{
+            color: "#6941d9",
+            margin: 0
+          }}
+        >
+          ✦ EventHub
+        </h2>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px"
+          }}
+        >
+
+          <a href="#discover">
+            Discover
+          </a>
+
+          <a href="#upcoming">
+            Upcoming Events
+          </a>
+
+          <button
+            onClick={() => setPage("dashboard")}
+            style={secondaryButton}
+          >
+            📊 My Dashboard
+          </button>
+
+          <button
+            onClick={() => setPage("bookings")}
+            style={secondaryButton}
+          >
+            🎟 My Bookings ({bookings.length})
+          </button>
+
+          <button
+            onClick={() => setPage("profile")}
+            style={secondaryButton}
+          >
+            👤 My Profile
+          </button>
+
+          <button
+            onClick={() => setPage("admin")}
+            style={secondaryButton}
+          >
+            ⚙️ Admin Demo
+          </button>
+
+          <button
+            onClick={() => setPage("auth")}
+            style={primaryButton}
+          >
+            Login / Register
+          </button>
+
+        </div>
+      </nav>
+
+      {/* ======================================
+          HERO BANNER
+      ====================================== */}
+
+      <header>
+        <h1>🎉 EventHub</h1>
+        <p>Your Event Management Platform</p>
+      </header>
+
+      {/* ======================================
+          MAIN CONTENT
+      ====================================== */}
+
+      <main>
+
+        {/* DISCOVER EVENTS */}
+
+        <section id="discover">
+
+          <h2>Discover Amazing Events</h2>
+
+          <p>
+            Find, explore and book your favourite events.
+          </p>
+
+          {/* SEARCH BAR */}
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "15px",
+              background: "white",
+              padding: "12px 22px",
+              borderRadius: "15px",
+              boxShadow:
+                "0 8px 25px rgba(40,20,100,0.08)",
+              marginTop: "30px"
+            }}
+          >
+
+            <span style={{ fontSize: "24px" }}>
+              🔍
+            </span>
+
+            <input
+              type="text"
+              placeholder="Search events, categories or locations..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{
+                border: "none",
+                outline: "none",
+                background: "transparent",
+                color: "#23213d",
+                width: "100%",
+                minWidth: 0,
+                padding: "12px 0",
+                fontSize: "16px"
+              }}
+            />
+
+          </div>
+
+          {/* CATEGORY FILTERS */}
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "12px",
+              marginTop: "25px"
+            }}
+          >
+
+            {categories.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setCategory(item)}
+                aria-pressed={category === item}
+                style={{
+                  padding: "12px 22px",
+                  borderRadius: "30px",
+                  border: "1px solid #e6def8",
+                  background:
+                    category === item
+                      ? "#6941d9"
+                      : "white",
+                  color:
+                    category === item
+                      ? "white"
+                      : "#45316d",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                  cursor: "pointer"
+                }}
+              >
+                {item}
+              </button>
+            ))}
+
+          </div>
+        </section>
+
+        {/* ======================================
+            UPCOMING EVENTS
+        ====================================== */}
+
+        <section id="upcoming">
+
+          <h2>Upcoming Events</h2>
+
+          <p>
+            Explore our exciting upcoming events.
+          </p>
+
+          {/* EVENT CARDS GRID */}
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+              gap: "25px",
+              marginTop: "30px"
+            }}
+          >
+
+            {filteredEvents.map((event) => (
+
+              <div
+                key={event.id}
+                style={{
+                  background: "white",
+                  borderRadius: "20px",
+                  overflow: "hidden",
+                  boxShadow:
+                    "0 10px 30px rgba(40,20,100,0.09)",
+                  border: "1px solid #eee8fa"
+                }}
+              >
+
+                {/* EVENT IMAGE */}
+
+                <img
+                  src={event.image}
+                  alt={event.title}
+                  style={{
+                    width: "100%",
+                    height: "190px",
+                    objectFit: "cover",
+                    display: "block"
+                  }}
+                />
+
+                {/* EVENT DETAILS */}
+
+                <div style={{ padding: "22px" }}>
+
+                  <span
+                    style={{
+                      background: "#eee7ff",
+                      color: "#6941d9",
+                      padding: "7px 12px",
+                      borderRadius: "20px",
+                      fontSize: "12px",
+                      fontWeight: "bold"
+                    }}
+                  >
+                    {event.category}
+                  </span>
+
+                  <h3
+                    style={{
+                      fontSize: "21px",
+                      marginTop: "20px"
+                    }}
+                  >
+                    {event.title}
+                  </h3>
+
+                  <p style={{ fontSize: "14px" }}>
+                    📅 {event.date}
+                  </p>
+
+                  <p style={{ fontSize: "14px" }}>
+                    📍 {event.location}
+                  </p>
+
+                  <h3 style={{ color: "#6941d9" }}>
+                    PKR {event.price.toLocaleString()}
+                  </h3>
+
+                  <button
+                    type="button"
+                    onClick={() => openDetails(event)}
+                    style={{
+                      ...primaryButton,
+                      width: "100%"
+                    }}
+                  >
+                    View Details
+                  </button>
+
+                </div>
+              </div>
+            ))}
+
+          </div>
+
+          {/* NO RESULTS */}
+
+          {filteredEvents.length === 0 && (
+            <p
+              style={{
+                textAlign: "center",
+                padding: "35px"
+              }}
+            >
+              No events found. Try another search!
+            </p>
+          )}
+
+        </section>
+      </main>
+
+      {/* ======================================
+          EVENT DETAILS / BOOKING POPUP
+      ====================================== */}
+
+      {selectedEvent && (
+
+        <div
+          onClick={closeDetails}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15,10,40,0.75)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "20px",
+            boxSizing: "border-box",
+            zIndex: 1000
+          }}
+        >
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Event booking"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "white",
+              color: "#241257",
+              width: "100%",
+              maxWidth: "500px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              borderRadius: "22px",
+              boxShadow:
+                "0 25px 70px rgba(0,0,0,0.2)"
+            }}
+          >
+
+            {/* ======================================
+                EVENT DETAILS
+            ====================================== */}
+
+            {!bookingMode && (
+              <>
+
+                <img
+                  src={selectedEvent.image}
+                  alt={selectedEvent.title}
+                  style={{
+                    width: "100%",
+                    height: "210px",
+                    objectFit: "cover",
+                    display: "block"
+                  }}
+                />
+
+                <div style={{ padding: "28px" }}>
+
+                  <h2>{selectedEvent.title}</h2>
+
+                  <p>📅 {selectedEvent.date}</p>
+
+                  <p>📍 {selectedEvent.location}</p>
+
+                  <p>{selectedEvent.description}</p>
+
+                  <h2 style={{ color: "#6941d9" }}>
+                    PKR {selectedEvent.price.toLocaleString()}
+                  </h2>
+
+                  <button
+                    onClick={() => setBookingMode(true)}
+                    style={{
+                      ...primaryButton,
+                      width: "100%"
+                    }}
+                  >
+                    Book Tickets
+                  </button>
+
+                  <button
+                    onClick={closeDetails}
+                    style={{
+                      ...secondaryButton,
+                      width: "100%",
+                      marginTop: "12px"
+                    }}
+                  >
+                    Close Details
+                  </button>
+
+                </div>
+              </>
+            )}
+
+            {/* ======================================
+                BOOKING FORM
+            ====================================== */}
+
+            {bookingMode && !bookingConfirmed && (
+
+              <div style={{ padding: "30px" }}>
+
+                <h2>🎟 Book Your Tickets</h2>
+
+                <p>{selectedEvent.title}</p>
+
+                <form onSubmit={handleBooking}>
+
+                  {/* FULL NAME */}
+
+                  <label htmlFor="customerName">
+                    Full Name
+                  </label>
+
+                  <input
+                    id="customerName"
+                    type="text"
+                    placeholder="Enter your full name"
+                    value={customerName}
+                    onChange={(e) =>
+                      setCustomerName(e.target.value)
+                    }
+                    minLength={2}
+                    required
+                    style={inputStyle}
+                  />
+
+                  {/* EMAIL */}
+
+                  <label htmlFor="customerEmail">
+                    Email Address
+                  </label>
+
+                  <input
+                    id="customerEmail"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) =>
+                      setEmail(e.target.value)
+                    }
+                    required
+                    style={inputStyle}
+                  />
+
+                  {/* NUMBER OF TICKETS */}
+
+                  <label htmlFor="ticketQuantity">
+                    Number of Tickets
+                  </label>
+
+                  <input
+                    id="ticketQuantity"
+                    type="number"
+                    min="1"
+                    max="5"
+                    step="1"
+                    value={tickets}
+                    onChange={(e) =>
+                      setTickets(Number(e.target.value))
+                    }
+                    required
+                    style={inputStyle}
+                  />
+
+                  {/* TOTAL PRICE */}
+
+                  <div
+                    style={{
+                      background: "#f4efff",
+                      padding: "20px",
+                      borderRadius: "14px",
+                      marginBottom: "22px"
+                    }}
+                  >
+
+                    <p>
+                      Price per ticket: PKR{" "}
+                      {selectedEvent.price.toLocaleString()}
+                    </p>
+
+                    <h2 style={{ color: "#6941d9" }}>
+                      Total: PKR{" "}
+                      {(
+                        selectedEvent.price * tickets
+                      ).toLocaleString()}
+                    </h2>
+
+                  </div>
+
+                  <button
+                    type="submit"
+                    style={{
+                      ...primaryButton,
+                      width: "100%"
+                    }}
+                  >
+                    Confirm Booking
+                  </button>
+
+                </form>
+
+                <button
+                  onClick={() => setBookingMode(false)}
+                  style={{
+                    ...secondaryButton,
+                    width: "100%",
+                    marginTop: "12px"
+                  }}
+                >
+                  Back to Details
+                </button>
+
+              </div>
+            )}
+
+            {/* ======================================
+                BOOKING CONFIRMATION
+            ====================================== */}
+
+            {bookingMode && bookingConfirmed && (
+
+              <div
+                style={{
+                  padding: "35px",
+                  textAlign: "center"
+                }}
+              >
+
+                <div style={{ fontSize: "55px" }}>
+                  ✅
+                </div>
+
+                <h2 style={{ color: "#6941d9" }}>
+                  Demo Booking Added!
+                </h2>
+
+                <p>
+                  Your booking is available in
+                  My Bookings and Dashboard.
+                </p>
+
+                <div
+                  style={{
+                    background: "#f4efff",
+                    padding: "20px",
+                    borderRadius: "14px",
+                    textAlign: "left",
+                    margin: "22px 0"
+                  }}
+                >
+
+                  <p>
+                    <strong>Name:</strong>{" "}
+                    {customerName}
+                  </p>
+
+                  <p>
+                    <strong>Email:</strong>{" "}
+                    {email}
+                  </p>
+
+                  <p>
+                    <strong>Event:</strong>{" "}
+                    {selectedEvent.title}
+                  </p>
+
+                  <p>
+                    <strong>Tickets:</strong>{" "}
+                    {tickets}
+                  </p>
+
+                  <h3 style={{ color: "#6941d9" }}>
+                    Total: PKR{" "}
+                    {(
+                      selectedEvent.price * tickets
+                    ).toLocaleString()}
+                  </h3>
+
+                </div>
+
+                <p style={{ fontSize: "13px" }}>
+                  Demo only — no real tickets reserved.
+                </p>
+
+                {/* GO TO DASHBOARD */}
+
+                <button
+                  onClick={() => {
+                    closeDetails();
+                    setPage("dashboard");
+                  }}
+                  style={{
+                    ...primaryButton,
+                    width: "100%"
+                  }}
+                >
+                  View Dashboard
+                </button>
+
+                {/* GO TO MY BOOKINGS */}
+
+                <button
+                  onClick={() => {
+                    closeDetails();
+                    setPage("bookings");
+                  }}
+                  style={{
+                    ...secondaryButton,
+                    width: "100%",
+                    marginTop: "12px"
+                  }}
+                >
+                  View My Bookings
+                </button>
+
+                {/* BACK TO EVENTS */}
+
+                <button
+                  onClick={closeDetails}
+                  style={{
+                    ...secondaryButton,
+                    width: "100%",
+                    marginTop: "12px"
+                  }}
+                >
+                  Back to Events
+                </button>
+
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+export default App;

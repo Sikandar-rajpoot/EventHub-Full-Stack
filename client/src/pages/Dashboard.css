@@ -1,0 +1,314 @@
+
+.compact-dashboard {
+  min-height: 100vh;
+  padding: 24px;
+  background: #f8f7ff;
+  font-family: Arial, sans-serif;
+  color: #241257;
+}
+
+.compact-dashboard * {
+  box-sizing: border-box;
+}
+
+.compact-container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.compact-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px;
+  background: white;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+
+.compact-logo {
+  font-size: 24px;
+  font-weight: 800;
+  color: #6941d9;
+}
+
+.compact-back,
+.compact-primary,
+.compact-secondary {
+  border: 0;
+  border-radius: 11px;
+  padding: 12px 17px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.compact-back,
+.compact-primary {
+  background: #6941d9;
+  color: white;
+}
+
+.compact-secondary {
+  background: #eee7ff;
+  color: #6941d9;
+}
+
+.compact-hero {
+  padding: 30px 34px;
+  border-radius: 20px;
+  color: white;
+  background: linear-gradient(120deg, #241257, #6941d9, #a26af7);
+  margin-bottom: 20px;
+}
+
+.compact-kicker {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 7px 12px;
+  margin-bottom: 12px;
+}
+
+.compact-hero h1 {
+  color: white;
+  font-size: clamp(25px, 3vw, 34px);
+  margin: 0 0 8px;
+}
+
+.compact-hero p {
+  color: #eee5ff;
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.compact-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.compact-stat {
+  background: white;
+  padding: 20px;
+  border-radius: 17px;
+  border: 1px solid #eee8fa;
+}
+
+.compact-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #79738d;
+  font-size: 13px;
+}
+
+.compact-stat-icon {
+  font-size: 22px;
+}
+
+.compact-stat strong {
+  display: block;
+  margin-top: 14px;
+  font-size: 26px;
+  color: #6941d9;
+  overflow-wrap: anywhere;
+}
+
+.compact-panel {
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+
+.compact-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.compact-heading h2 {
+  font-size: 21px;
+  margin: 0;
+  color: #241257;
+}
+
+.compact-heading button {
+  background: #eee7ff;
+  color: #6941d9;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.compact-empty {
+  text-align: center;
+  padding: 20px 12px;
+}
+
+.compact-empty-icon {
+  font-size: 34px;
+}
+
+.compact-empty h3 {
+  font-size: 18px;
+  margin: 10px 0 5px;
+}
+
+.compact-empty p {
+  font-size: 13px;
+  color: #79738d;
+  margin-bottom: 15px;
+}
+
+.compact-booking {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0ebfa;
+}
+
+.compact-booking:last-child {
+  border-bottom: 0;
+}
+
+.compact-booking img {
+  width: 80px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+.compact-booking-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.compact-booking-info h3 {
+  font-size: 15px;
+  margin: 0 0 5px;
+}
+
+.compact-booking-info p {
+  font-size: 12px;
+  color: #79738d;
+  margin: 4px 0;
+}
+
+.compact-status {
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 15px;
+  padding: 7px 10px;
+}
+
+.compact-status.confirmed {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.compact-status.cancelled {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.compact-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.compact-actions button {
+  flex: 1;
+}
+
+.compact-note {
+  font-size: 12px;
+  color: #79738d;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .compact-dashboard {
+    padding: 13px;
+  }
+
+  .compact-navbar {
+    padding: 14px;
+  }
+
+  .compact-logo {
+    font-size: 20px;
+  }
+
+  .compact-back {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .compact-hero {
+    padding: 24px 20px;
+  }
+
+  .compact-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .compact-stat {
+    padding: 14px;
+  }
+
+  .compact-stat-top {
+    font-size: 11px;
+  }
+
+  .compact-stat-icon {
+    font-size: 17px;
+  }
+
+  .compact-stat strong {
+    font-size: 21px;
+    margin-top: 12px;
+  }
+
+  .compact-panel {
+    padding: 17px;
+  }
+
+  .compact-booking {
+    flex-wrap: wrap;
+  }
+
+  .compact-status {
+    margin-left: auto;
+  }
+
+  .compact-actions button {
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .compact-logo {
+    font-size: 17px;
+  }
+
+  .compact-heading h2 {
+    font-size: 17px;
+  }
+}

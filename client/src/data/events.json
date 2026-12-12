@@ -1,0 +1,350 @@
+[
+  {
+    "slug": "event-1",
+    "title": "Neon Nights Music Festival",
+    "category": "Music",
+    "city": "Lahore",
+    "venue": "Expo Centre Lahore",
+    "date": "2026-12-19",
+    "time": "18:30",
+    "price": 2500,
+    "image": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&q=85",
+    "featured": true,
+    "description": "An electrifying evening of music, lights and unforgettable performances by emerging Pakistani artists.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 2500,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 4500,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-2",
+    "title": "FutureTech Pakistan Summit",
+    "category": "Technology",
+    "city": "Islamabad",
+    "venue": "Pak-China Friendship Centre",
+    "date": "2027-01-08",
+    "time": "09:00",
+    "price": 1500,
+    "image": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=85",
+    "featured": true,
+    "description": "Meet founders, engineers and innovators shaping the future of AI, startups and technology.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 1500,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 2700,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-3",
+    "title": "The Creative Arts Studio",
+    "category": "Workshop",
+    "city": "Lahore",
+    "venue": "The Colony",
+    "date": "2027-01-23",
+    "time": "14:00",
+    "price": 1200,
+    "image": "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=1200&q=85",
+    "featured": false,
+    "description": "Hands-on painting, collaborative art, and creative expression with expert instructors.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 1200,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 2200,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-4",
+    "title": "Karachi Street Food Carnival",
+    "category": "Food",
+    "city": "Karachi",
+    "venue": "Frere Hall Gardens",
+    "date": "2027-02-06",
+    "time": "16:00",
+    "price": 800,
+    "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&q=85",
+    "featured": true,
+    "description": "Experience the city's most exciting street food vendors, live kitchens and tasting experiences.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 800,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 1400,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-5",
+    "title": "Lahore Night Run",
+    "category": "Sports",
+    "city": "Lahore",
+    "venue": "Greater Iqbal Park",
+    "date": "2027-02-14",
+    "time": "19:00",
+    "price": 1000,
+    "image": "https://images.unsplash.com/photo-1530143311094-34d807799e8f?w=1200&q=85",
+    "featured": false,
+    "description": "Join an energetic community night run with music, medal collection and refreshments.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 1000,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 1800,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-6",
+    "title": "Islamabad Startup Connect",
+    "category": "Business",
+    "city": "Islamabad",
+    "venue": "Serena Hotel",
+    "date": "2027-02-21",
+    "time": "10:00",
+    "price": 1800,
+    "image": "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&q=85",
+    "featured": true,
+    "description": "Network with business leaders, investors and entrepreneurs through insightful panels.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 1800,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 3200,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-7",
+    "title": "Family Fun and Games Fest",
+    "category": "Family",
+    "city": "Faisalabad",
+    "venue": "Lyallpur Galleria Grounds",
+    "date": "2027-03-07",
+    "time": "12:00",
+    "price": 600,
+    "image": "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?w=1200&q=85",
+    "featured": false,
+    "description": "A full day of family-friendly activities, games, entertainment and local food stalls.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 600,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 1100,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-8",
+    "title": "Rooftop Acoustic Sessions",
+    "category": "Music",
+    "city": "Karachi",
+    "venue": "Port Grand",
+    "date": "2027-03-13",
+    "time": "19:30",
+    "price": 2200,
+    "image": "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1200&q=85",
+    "featured": true,
+    "description": "An intimate live acoustic music experience with a skyline view and beautiful atmosphere.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 2200,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 4000,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-9",
+    "title": "Digital Creators Meetup",
+    "category": "Technology",
+    "city": "Lahore",
+    "venue": "NIC Lahore",
+    "date": "2027-03-20",
+    "time": "11:00",
+    "price": 900,
+    "image": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200&q=85",
+    "featured": false,
+    "description": "Connect with digital creators, designers and community builders in a relaxed setting.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 900,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 1600,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-10",
+    "title": "Pakistan Literature Weekend",
+    "category": "Arts",
+    "city": "Islamabad",
+    "venue": "Lok Virsa Museum",
+    "date": "2027-03-27",
+    "time": "10:30",
+    "price": 700,
+    "image": "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=1200&q=85",
+    "featured": false,
+    "description": "Celebrate literature, poetry and storytelling with readings, discussions and workshops.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 700,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 1300,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-11",
+    "title": "Coffee and Canvas Workshop",
+    "category": "Workshop",
+    "city": "Karachi",
+    "venue": "Clifton Art Studio",
+    "date": "2027-04-03",
+    "time": "15:00",
+    "price": 1300,
+    "image": "https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=1200&q=85",
+    "featured": false,
+    "description": "Unwind with a guided painting workshop, freshly brewed coffee and good company.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 1300,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 2300,
+        "quantityAvailable": 35
+      }
+    ]
+  },
+  {
+    "slug": "event-12",
+    "title": "Islamabad Food and Culture Expo",
+    "category": "Food",
+    "city": "Islamabad",
+    "venue": "F-9 Park",
+    "date": "2027-04-10",
+    "time": "13:00",
+    "price": 500,
+    "image": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=85",
+    "featured": false,
+    "description": "Explore regional flavors, live demonstrations, cultural performances and artisan stalls.",
+    "organizerName": "EventHub Experiences",
+    "status": "published",
+    "ticketTypes": [
+      {
+        "id": "general",
+        "name": "General Admission",
+        "price": 500,
+        "quantityAvailable": 160
+      },
+      {
+        "id": "vip",
+        "name": "VIP Experience",
+        "price": 900,
+        "quantityAvailable": 35
+      }
+    ]
+  }
+]
