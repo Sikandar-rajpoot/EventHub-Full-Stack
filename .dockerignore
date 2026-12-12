@@ -1,0 +1,14 @@
+.git
+.github
+.submission-checkpoint
+.submission-verification
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+**/*.pem
+**/*.key
+docs
+legacy-reference
+**/coverage

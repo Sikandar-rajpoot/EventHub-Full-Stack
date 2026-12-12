@@ -3,7 +3,22 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": {"dev":"vite --host 0.0.0.0", "build":"vite build", "preview":"vite preview --host 0.0.0.0"},
-  "dependencies": {"react":"^19.1.0", "react-dom":"^19.1.0", "lucide-react":"^0.468.0", "react-qr-code":"^2.0.18"},
-  "devDependencies": {"@vitejs/plugin-react":"^4.4.1", "vite":"^6.0.5"}
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "lint": "oxlint --deny-warnings src/App.jsx src/main.jsx src/components src/lib test"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-qr-code": "^2.0.18"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "oxlint": "^1.97.0",
+    "vite": "^6.0.5"
+  }
 }

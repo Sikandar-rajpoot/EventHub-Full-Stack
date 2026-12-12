@@ -5,3 +5,10 @@ dist/
 !.env.example
 .DS_Store
 *.log
+.submission-checkpoint/
+.submission-verification/
+coverage/
+test-results/
+playwright-report/
+*.pem
+*.key

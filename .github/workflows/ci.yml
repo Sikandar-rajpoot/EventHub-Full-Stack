@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Frontend and backend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Lint the active frontend
+        working-directory: client
+        run: npm run lint
+
+      - name: Run frontend unit tests
+        working-directory: client
+        run: npm test
+
+      - name: Build the Vite frontend
+        working-directory: client
+        run: npm run build
+
+      - name: Validate backend source and seed data
+        working-directory: server
+        run: |
+          npm run check
+          node -e "require('./seed/events.json')"
+
+      - name: Start an isolated MongoDB replica set
+        run: |
+          docker run --detach --name eventhub-ci-mongo --publish 127.0.0.1:27017:27017 mongo:8.0 --replSet eventhubci --bind_ip_all
+          for attempt in {1..40}; do
+            if docker exec eventhub-ci-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec eventhub-ci-mongo mongosh --quiet --eval 'rs.initiate({_id:"eventhubci",members:[{_id:0,host:"localhost:27017"}]})'
+          for attempt in {1..40}; do
+            if docker exec eventhub-ci-mongo mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then exit 0; fi
+            sleep 2
+          done
+          docker logs eventhub-ci-mongo
+          exit 1
+
+      - name: Run backend unit, integration and WebSocket tests
+        working-directory: server
+        env:
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/?replicaSet=eventhubci
+        run: npm test
+
+      - name: Audit frontend and backend dependencies
+        run: |
+          npm --prefix client audit --audit-level=high
+          npm --prefix server audit --audit-level=high
