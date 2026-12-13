@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Heart, MapPin, Navigation, ShieldCheck } from 'lucide-react';
-import { isDemo } from '../lib/api.js';
+import { isDemo, mediaUrl } from '../lib/api.js';
 import { dateLabel, httpUrl, inventory, money } from '../lib/ticketing.js';
 
 const onSale = tier => tier.quantityAvailable > 0 && tier.salesOpen !== false;
@@ -12,12 +12,12 @@ export default function EventDetail({ event, nav, onBook, isFavorite, onFavorite
   const selected = tiers.find(tier => tier.id === tierId && onSale(tier)) ?? tiers.find(onSale);
   const address = [event.venue, event.address, event.city, 'Pakistan'].filter(Boolean).join(', ');
   const map = httpUrl(event.location) ? event.location : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
-  const gallery = (event.gallery ?? []).filter(httpUrl);
+  const gallery = (event.gallery ?? []).map(mediaUrl).filter(httpUrl);
 
   return <section className="contain detail-page">
     <button className="back-link" onClick={() => nav('/events')}><ArrowLeft size={17} /> Back to events</button>
     <div className="detail-cover">
-      {event.image && <img src={event.image} alt="" onError={failure => { failure.currentTarget.hidden = true; }} />}
+      {event.image && <img src={mediaUrl(event.image)} alt="" onError={failure => { failure.currentTarget.hidden = true; }} />}
       <div className="detail-cover-fade" />
       <div className="detail-cover-title"><span className="category-pill static-pill">{event.category}</span><h1>{event.title}</h1>
         <div><CalendarDays size={16} />{dateLabel(event.date)}<MapPin size={16} />{event.city}</div>
@@ -59,7 +59,7 @@ export default function EventDetail({ event, nav, onBook, isFavorite, onFavorite
         )}</div>
         <button className="btn btn-coral btn-block" disabled={!selected} onClick={() => onBook(event.id, selected.id)}>{selected ? 'Continue to booking' : available ? 'Tickets unavailable' : 'Sold out'} <ArrowRight size={18} /></button>
         <button className="save-event-action" aria-pressed={isFavorite} onClick={onFavorite}><Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />{isFavorite ? 'Saved to favourites' : 'Save this event'}</button>
-        <p className="checkout-note"><ShieldCheck size={17} /> Simulated checkout</p>
+        <p className="checkout-note"><ShieldCheck size={17} /> {isDemo ? 'Simulated checkout' : 'Reservations without online payment'}</p>
       </div></aside>
     </div>
   </section>;

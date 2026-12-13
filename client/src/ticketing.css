@@ -82,6 +82,11 @@
 .editor-preview h3 { margin: 6px 0 10px; font: 800 28px Outfit, sans-serif; }
 .editor-preview li { margin-bottom: 6px; color: #d0dbef; }
 .event-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-media-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.editor-media-item { display: grid; justify-items: start; gap: 8px; margin-top: 10px; }
+.editor-media-item img { width: min(200px, 100%); aspect-ratio: 16 / 10; object-fit: cover; border-radius: 9px; }
+.inbox-message { padding-block: 16px; border-bottom: 1px solid #3c516c; overflow-wrap: anywhere; }
+.inbox-message label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 
 .mode-notice {
   display: flex;
@@ -197,3 +202,16 @@
   .nav-actions { gap: 4px; }
   .nav-actions .nav-user { display: none; }
 }
+.organizer-signup-cta { margin-top: 12px; }
+.organizer-signup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.organizer-signup-fields label { display: block; color: #dbe5fa; font-size: 11px; font-weight: 850; }
+.organizer-application-success svg { color: var(--mint); }
+.organizer-application-success p { color: var(--muted); line-height: 1.65; }
+.organizer-application-success .btn { margin: 10px 0 18px; }
+.organizer-review-header, .organizer-applications li { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.organizer-applications { display: grid; gap: 10px; padding: 0; margin: 16px 0 24px; list-style: none; }
+.organizer-applications li { border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.organizer-applications h3 { margin: 0 0 4px; font-size: 16px; }
+.organizer-applications p { margin: 4px 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.organizer-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 480px) { .organizer-signup-fields { grid-template-columns: 1fr; } }

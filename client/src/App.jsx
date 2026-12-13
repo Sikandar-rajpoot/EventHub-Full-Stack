@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle, ArrowRight, CalendarDays, Camera, Check, Facebook, Headphones,
-  Heart, Instagram, LayoutDashboard, LoaderCircle, LogOut, Mail, MapPin, Menu, Music2, Palette,
+  AlertCircle, ArrowRight, CalendarDays, Camera, Check,
+  Heart, LayoutDashboard, LoaderCircle, LogOut, MapPin, Menu, Music2, Palette,
   Plus, QrCode, Search, ShieldCheck, SlidersHorizontal, Sparkles, Ticket, Trophy, UserRound,
   Users, Utensils, BriefcaseBusiness, X
 } from 'lucide-react';
-import { api, API_URL, isDemo } from './lib/api.js';
+import { api, API_URL, isDemo, mediaUrl } from './lib/api.js';
 import { subscribeToChanges } from './lib/realtime.js';
 import { dateLabel, isStaff, localDateKey, money } from './lib/ticketing.js';
 import Checkout from './components/Checkout.jsx';
@@ -13,6 +13,7 @@ import Auth from './components/AccountAccess.jsx';
 import EventDetail from './components/EventDetail.jsx';
 import OrganizerDashboard from './components/OrganizerDashboard.jsx';
 import { MyTickets, TicketPage } from './components/Tickets.jsx';
+import { AboutPage, CompanyMenu, ContactPage, MobileCompanyLinks, ServicesPage, SiteFooter } from './components/CompanyPages.jsx';
 
 const categories = [
   {name:'Music', icon:Music2,subtitle:'Live performances'},
@@ -109,12 +110,13 @@ function App() {
   const checkoutId=route.startsWith('/checkout/')?route.split('/')[2]?.split('?')[0]:null;
   const liveEventId = detailId || checkoutId;
   const liveStaff = organizerMode && staff ? user.id : null;
-  const liveScope = liveStaff || liveEventId;
+  const liveCatalog = ['/', '/events', '/favorites'].includes(route);
+  const liveScope = liveStaff || liveEventId || (liveCatalog ? 'catalog' : null);
   useEffect(() => {
     if (isDemo || !liveScope) return;
     let current = true;
     let request = 0;
-    const selection = liveStaff ? { staff: true, token: api.sessionToken() } : { eventId: liveEventId };
+    const selection = liveStaff ? { staff: true, token: api.sessionToken() } : liveCatalog ? { catalog: true } : { eventId: liveEventId };
     const onChange = () => {
       const revision = ++request;
       if (liveStaff) {
@@ -123,6 +125,12 @@ function App() {
             if (!current || revision !== request) return;
             setStaffEvents(nextEvents); setStaffBookings(nextBookings); setStaffStats(nextStats); setStaffError('');
           }).catch(() => {});
+      } else if (liveCatalog) {
+        api.events().then(list => {
+          if (!current || revision !== request) return;
+          setEvents(list);
+          setEventsError('');
+        }).catch(error => { if (current && revision === request) setEventsError(error.message); });
       } else {
         api.event(liveEventId).then(item => {
           if (!current || revision !== request) return;
@@ -133,9 +141,10 @@ function App() {
         });
       }
     };
+    if (liveCatalog) onChange();
     const stop = subscribeToChanges(API_URL, selection, onChange, status => setRealtime({ scope: liveScope, status }));
     return () => { current = false; stop(); };
-  }, [liveScope, liveEventId, liveStaff]);
+  }, [liveScope, liveEventId, liveStaff, liveCatalog, route]);
   useEffect(() => {
     if (!organizerMode || !staff) return;
     let active = true;
@@ -152,14 +161,29 @@ function App() {
     return () => { active = false; };
   }, [organizerMode, staff, user]);
   const requireLogin = (target='/') => {if(user)return true;setAfterLogin(target);notify('Please sign in to continue.');nav('/login');return false;};
-  const startCreating = () => nav(staff ? '/organizer/new' : '/host');
+  const createPath = staff ? '/organizer/new' : '/host';
+  const startCreating = () => {
+    if (!staff) setAfterLogin('/organizer/new');
+    nav(createPath);
+  };
   const handleAuth = async (mode,data,hosting) => {
+    if (mode === 'register' && hosting && !isDemo) return api.registerOrganizer(data);
     const u = mode === 'register'
-      ? await (hosting ? api.registerOrganizer : api.register)(data.name, data.email, data.password)
+      ? hosting ? await api.registerOrganizer(data) : await api.register(data.name, data.email, data.password)
       : await api.login(data.email, data.password, hosting);
     setStaffEvents(null);setStaffUsers([]);setStaffError('');setFavorites([]);setBookings([]);setBookingState('loading');
-    setUser(u);notify(`Welcome, ${u.name.split(' ')[0]}!`);nav(hosting?'/organizer/new':afterLogin||'/');setAfterLogin('/');
+    setUser(u);
+    notify(`Welcome, ${u.name.split(' ')[0]}!`);
+    const creating = route === '/organizer/new' || afterLogin === '/organizer/new';
+    nav(hosting ? (creating || isDemo ? '/organizer/new' : '/organizer') : afterLogin || '/');
+    setAfterLogin('/');
   };
+  const reviewOrganizer = async (id, status) => {
+    const account = await api.reviewOrganizer(id, status);
+    setStaffUsers(list => list.map(row => row.id === id ? account : row));
+    return account;
+  };
+  const refreshUsers = async () => setStaffUsers(await api.adminUsers());
   const logout = async()=>{await api.logout();setUser(null);setBookings([]);setFavorites([]);setBookingState('loading');setStaffEvents(null);setStaffBookings([]);setStaffStats(null);setStaffUsers([]);setStaffError('');setAfterLogin('/');notify('Signed out.');nav('/');};
   const toggleFavorite=async id=>{if(!requireLogin(route))return;try{const list=await api.toggleFavorite(id);setFavorites(list);}catch(err){notify(err.message);}};
   const startCheckout=(id,tier)=>{if(!requireLogin(`/checkout/${id}?tier=${tier}`))return;nav(`/checkout/${id}?tier=${tier}`);};
@@ -173,7 +197,7 @@ function App() {
     }
     setBookings(list => [receipt, ...list.filter(booking => booking.id !== receipt.id)]);
     setBookingState('ready');
-    notify('Demo booking confirmed.');
+    notify(isDemo ? 'Demo booking confirmed.' : 'Reservation confirmed.');
     nav('/ticket/' + receipt.id);
     Promise.allSettled([refreshBookings(), refreshEvents()]);
   };
@@ -186,7 +210,7 @@ function App() {
     nav('/organizer/events');
   };
   const deleteEvent = async id => {
-    if (!window.confirm('Delete this event?')) return;
+    if (!window.confirm(isDemo ? 'Delete this demo event?' : 'Archive this event and remove it from discovery?')) return;
     try {
       await api.deleteEvent(id);
     } catch (error) {
@@ -196,13 +220,24 @@ function App() {
     setEvents(list => list.filter(item => item.id !== id));
     setStaffEvents(list => list?.filter(item => item.id !== id));
     await Promise.allSettled([refreshEvents(), loadStaff()]);
-    notify('Event deleted.');
+    notify(isDemo ? 'Event deleted.' : 'Event archived.');
   };
   const checkin = async code => {
     const result = await api.checkin(code);
     setStaffBookings(list => list.map(item => item.code === result.code ? { ...item, status: 'checked-in' } : item));
     await Promise.allSettled([loadStaff(), refreshBookings()]);
     return result;
+  };
+  const cancelAsAdmin = async id => {
+    if (!window.confirm('Cancel this reservation and release its seats?')) return;
+    try {
+      await api.cancelAsAdmin(id);
+      setStaffBookings(list => list.map(item => item.id === id ? { ...item, status: 'cancelled' } : item));
+      await Promise.allSettled([loadStaff(), refreshEvents()]);
+      notify('Reservation cancelled.');
+    } catch (error) {
+      notify(error.message);
+    }
   };
   const profileSave=async values=>{const u=await api.updateProfile(values);setUser(u);notify('Profile updated successfully.');};
 
@@ -237,6 +272,7 @@ function App() {
           <button className={route==='/favorites'?'nav-active':''} onClick={()=>nav('/favorites')}>Saved events</button>
           <button onClick={()=>nav('/tickets')}>My tickets</button>
           {user&&<button onClick={()=>nav(staff?'/organizer':'/dashboard')}>Dashboard</button>}
+          <CompanyMenu key={route} route={route}/>
         </nav>
         <div className="nav-actions">
           <button className="btn btn-coral btn-small add-event" onClick={startCreating}><Plus size={18}/> Add Event</button>
@@ -244,15 +280,22 @@ function App() {
           <button className="hamburger" aria-label="Toggle navigation" aria-expanded={mobile} aria-controls="mobile-navigation" onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button>
         </div>
       </div>
-      {mobile&&<nav className="mobile-nav" id="mobile-navigation" aria-label="Mobile navigation">{[['Home','/'],['Explore events','/events'],['Saved events','/favorites'],['My tickets','/tickets'],...(user?[['Dashboard',staff?'/organizer':'/dashboard'],['Profile','/profile']]:[['Sign in','/login']])].map(([label,path])=><button key={path} onClick={()=>nav(path)}>{label}<ArrowRight size={16}/></button>)}{user&&<button onClick={logout}>Sign out <LogOut size={17}/></button>}</nav>}
+      {mobile&&<nav className="mobile-nav" id="mobile-navigation" aria-label="Mobile navigation">
+        {[['Home','/'],['Explore events','/events'],['Saved events','/favorites'],['My tickets','/tickets'],...(user?[['Dashboard',staff?'/organizer':'/dashboard'],['Profile','/profile']]:[['Sign in','/login']])].map(([label,path])=><button key={path} onClick={()=>nav(path)}>{label}<ArrowRight size={16}/></button>)}
+        {user&&<button onClick={logout}>Sign out <LogOut size={17}/></button>}
+        <MobileCompanyLinks route={route} onNavigate={()=>setMobile(false)}/>
+      </nav>}
     </header>
 
     <main>
-      {loading?<div className="loading-screen"><LoaderCircle className="spin"/><span>Setting the stage...</span></div>:
+      {route==='/about'?<AboutPage createPath={createPath}/>:
+       route==='/services'?<ServicesPage createPath={createPath}/>:
+       route==='/contact'?<ContactPage createPath={createPath}/>:
+       loading?<div className="loading-screen"><LoaderCircle className="spin"/><span>Setting the stage...</span></div>:
        eventsError&&publicEvents?<Empty icon={AlertCircle} title="Events could not load" text={eventsError} action={()=>refreshEvents().catch(error=>notify(error.message))} actionText="Try again"/>:
        route==='/'?<Home events={events} eventsError={eventsError} onRetry={()=>refreshEvents().catch(error=>notify(error.message))} nav={nav} onCreate={startCreating} onCategory={c=>{setCategory(c);nav('/events');}} onCity={c=>{setCity(c);nav('/events');}} onFavorite={toggleFavorite} favorites={favorites}/>:
        route==='/favorites'&&!user?<Empty icon={Heart} title="Sign in to view saved events" action={()=>requireLogin(route)} actionText="Sign in"/>:
-       route==='/events'||route==='/favorites'?<Discover title={route==='/favorites'?'Saved events':'Discover events'} items={filtered} category={category} setCategory={setCategory} search={search} setSearch={setSearch} city={city} setCity={setCity} cityOptions={['All',...new Set([...cities.slice(1),...events.map(item=>item.city)])]} sort={sort} setSort={setSort} maxPrice={maxPrice} setMaxPrice={setMaxPrice} {...dateFilters} onlyFavorites={route==='/favorites'||onlyFavorites} setOnlyFavorites={setOnlyFavorites} nav={nav} favorites={favorites} onFavorite={toggleFavorite} isSavedPage={route==='/favorites'}/>:
+       route==='/events'||route==='/favorites'?<Discover title={route==='/favorites'?'Saved events':'Discover events'} items={filtered} totalEvents={events.length} category={category} setCategory={setCategory} search={search} setSearch={setSearch} city={city} setCity={setCity} cityOptions={['All',...new Set([...cities.slice(1),...events.map(item=>item.city)])]} sort={sort} setSort={setSort} maxPrice={maxPrice} setMaxPrice={setMaxPrice} {...dateFilters} onlyFavorites={route==='/favorites'||onlyFavorites} setOnlyFavorites={setOnlyFavorites} nav={nav} favorites={favorites} onFavorite={toggleFavorite} isSavedPage={route==='/favorites'}/>:
        detailId?<EventDetail key={detailId} event={event} nav={nav} onBook={startCheckout} isFavorite={favorites.includes(detailId)} onFavorite={()=>toggleFavorite(detailId)}/>:
        checkoutId?<Checkout key={route} event={event} route={route} user={user} onBook={finishBooking} nav={nav} requireLogin={requireLogin}/>:
        route==='/tickets'||route==='/dashboard'||ticketId?
@@ -261,11 +304,11 @@ function App() {
          ticketId?<TicketPage booking={booking} user={user} nav={nav} onSignIn={()=>requireLogin(route)}/>:
          <MyTickets bookings={bookings} user={user} nav={nav} cancel={cancelBooking} dashboard={route==='/dashboard'} onSignIn={()=>requireLogin(route)}/>:
        route==='/profile'?<Profile key={user?.id??'guest'} user={user} nav={nav} onSave={profileSave} logout={logout} onSignIn={()=>requireLogin(route)}/>:
-       route==='/login'||route==='/register'||hosting?<Auth key={route} hosting={hosting} mode={route==='/register'||(isDemo&&route==='/host/register')?'register':'login'} nav={nav} onSubmit={handleAuth}/>:
-       organizerMode?(staff?<OrganizerDashboard route={route} nav={nav} user={user} events={staffEvents} bookings={staffBookings} stats={staffStats} users={staffUsers} error={staffError} categories={categories.map(category=>category.name)} cities={cities.slice(1)} onSave={saveEvent} onDelete={deleteEvent} onCheckin={checkin} onActivate={async id=>{try{const account=await api.activateOrganizer(id);setStaffUsers(list=>list.map(row=>row.id===id?account:row));notify('Organiser access activated.');}catch(error){notify(error.message);}}}/>:route==='/organizer/new'?<Auth hosting mode="login" nav={nav} onSubmit={handleAuth}/>:<AccessDenied nav={nav}/>):
-       route==='/about'?<About nav={nav}/>:<AccessDenied nav={nav} title="Page not found" />}
+       route==='/login'||route==='/register'||hosting?<Auth key={route} hosting={hosting} mode={route==='/register'||route==='/host/register'?'register':'login'} nav={nav} onSubmit={handleAuth}/>:
+       organizerMode?(staff?<OrganizerDashboard route={route} nav={nav} user={user} events={staffEvents} bookings={staffBookings} stats={staffStats} users={staffUsers} error={staffError} categories={categories.map(category=>category.name)} cities={cities.slice(1)} onSave={saveEvent} onDelete={deleteEvent} onCheckin={checkin} onAdminCancellation={cancelAsAdmin} onReview={reviewOrganizer} onRefreshUsers={refreshUsers}/>:route==='/organizer/new'?<Auth hosting mode="login" nav={nav} onSubmit={handleAuth}/>:<AccessDenied nav={nav}/>):
+       <AccessDenied nav={nav} title="Page not found" />}
     </main>
-    <Footer nav={nav} onOrganizers={()=>nav(staff?'/organizer':'/host')}/>
+    <SiteFooter createPath={createPath} organiserPath={staff?'/organizer':'/host'}/>
     {toast&&<div className="toast" role="status"><Sparkles size={17}/>{toast}<button onClick={()=>setToast('')} aria-label="Dismiss"><X size={14}/></button></div>}
   </div>;
 }
@@ -297,13 +340,13 @@ function Home({events,eventsError,onRetry,nav,onCategory,onCity,onCreate,onFavor
     {isDemo&&<section className="section contain"><SectionHeader title="Trending events" action={()=>nav('/events')}/>{trending.length?<div className="event-grid">{eventCards(trending)}</div>:<p className="bodycopy">Upcoming events will appear here as demo tickets are booked.</p>}</section>}
     <section className="section contain"><SectionHeader kicker="PICK YOUR PASSION" title="Explore by category" subtitle="Something unforgettable for every kind of person."/><div className="category-grid">{categories.map(({name,subtitle,icon:Icon},i)=><button key={name} className={'category-card cat-'+i} onClick={()=>onCategory(name)}><span className="cat-icon"><Icon size={22}/></span><b>{name}</b><small>{subtitle}</small><ArrowRight className="cat-arrow" size={17}/></button>)}</div></section>
     <section className="section contain"><SectionHeader kicker="YOUR CITY, YOUR EVENTS" title="Explore popular cities"/><div className="city-grid">{[['Lahore','https://images.unsplash.com/photo-1596211486633-7e9e99a2e763?w=900&q=85'],['Karachi','https://images.unsplash.com/photo-1627556704290-e17d7b18345f?w=900&q=85'],['Islamabad','https://images.unsplash.com/photo-1571568586639-7f2c26d60823?w=900&q=85'],['Faisalabad','https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=900&q=85']].map(([c,img])=><button key={c} className="city-card" onClick={()=>onCity(c)}><img src={img} alt="" loading="lazy" decoding="async" onError={failure=>{failure.currentTarget.hidden=true;}}/><div><MapPin size={18}/><b>{c}</b><span>Explore events <ArrowRight size={15}/></span></div></button>)}</div></section>
-    <section className="how-it-works contain"><div><span className="mini-label">BOOKING MADE SIMPLE</span><h2>Three steps to your next memory.</h2><p>Explore, choose your ticket, and get your digital pass. No unnecessary complications.</p></div><div className="how-cards">{[[Search,'01','Discover','Find exciting events by location, interest and budget.'],[Ticket,'02','Book tickets','Choose your ticket category and quantity.'],[QrCode,'03','Show up','Use your QR e-ticket for demo check-in.']].map(([Icon,num,title,sub])=><div className="how-card" key={num}><Icon size={26}/><span>{num}</span><b>{title}</b><p>{sub}</p></div>)}</div></section>
+    <section className="how-it-works contain"><div><span className="mini-label">BOOKING MADE SIMPLE</span><h2>Three steps to your next memory.</h2><p>Explore, choose your ticket, and get your digital pass. No unnecessary complications.</p></div><div className="how-cards">{[[Search,'01','Discover','Find exciting events by location, interest and budget.'],[Ticket,'02','Book tickets','Choose your ticket category and quantity.'],[QrCode,'03','Show up','Use your QR ticket for check-in.']].map(([Icon,num,title,sub])=><div className="how-card" key={num}><Icon size={26}/><span>{num}</span><b>{title}</b><p>{sub}</p></div>)}</div></section>
     <section className="cta contain"><div><span className="mini-label">LET'S MAKE MEMORIES</span><h2>Your next experience is waiting<span>.</span></h2><p>Find local concerts, meetups, festivals, and more. Make every weekend count.</p></div><button className="btn btn-coral" onClick={()=>nav('/events')}>Find events <ArrowRight size={18}/></button></section>
   </>;
 }
 function SectionHeader({kicker,title,subtitle,action}) {return <div className="section-head"><div>{kicker&&<span className="mini-label">{kicker}</span>}<h2>{title}<span>.</span></h2>{subtitle&&<p>{subtitle}</p>}</div>{action&&<button className="text-action" onClick={action}>View all events <ArrowRight size={17}/></button>}</div>}
-function EventCard({event,nav,onFavorite,isFavorite}) {return <article className="event-card"><div className="card-cover"><button className="card-image-btn" onClick={()=>nav('/event/'+event.id)} aria-label={'View '+event.title}><span className="image-placeholder" aria-hidden="true"><Ticket size={36}/></span>{event.image&&<img key={event.image} src={event.image} alt="" loading="lazy" decoding="async" onError={failure=>{failure.currentTarget.hidden=true;}}/>}</button><span className="category-pill">{event.category}</span><button className={'heart-btn '+(isFavorite?'hearted':'')} onClick={()=>onFavorite(event.id)} aria-label={isFavorite?'Remove saved event':'Save event'} aria-pressed={isFavorite}><Heart size={17} fill={isFavorite?'currentColor':'none'}/></button></div><div className="card-body"><div className="card-date"><CalendarDays size={14}/>{dateLabel(event.date)} <span>·</span> <MapPin size={13}/>{event.city}</div><h3><button onClick={()=>nav('/event/'+event.id)}>{event.title}</button></h3><div className="card-foot"><div><small>STARTING FROM</small><strong>{money(event.price)}</strong></div><button onClick={()=>nav('/event/'+event.id)}>View tickets <ArrowRight size={16}/></button></div></div></article>}
-function Discover({title,items,category,setCategory,search,setSearch,city,setCity,cityOptions,sort,setSort,maxPrice,setMaxPrice,startDate,setStartDate,endDate,setEndDate,onlyFavorites,setOnlyFavorites,nav,favorites,onFavorite,isSavedPage}) {
+function EventCard({event,nav,onFavorite,isFavorite}) {return <article className="event-card"><div className="card-cover"><button className="card-image-btn" onClick={()=>nav('/event/'+event.id)} aria-label={'View '+event.title}><span className="image-placeholder" aria-hidden="true"><Ticket size={36}/></span>{event.image&&<img key={event.image} src={mediaUrl(event.image)} alt="" loading="lazy" decoding="async" onError={failure=>{failure.currentTarget.hidden=true;}}/>}</button><span className="category-pill">{event.category}</span><button className={'heart-btn '+(isFavorite?'hearted':'')} onClick={()=>onFavorite(event.id)} aria-label={isFavorite?'Remove saved event':'Save event'} aria-pressed={isFavorite}><Heart size={17} fill={isFavorite?'currentColor':'none'}/></button></div><div className="card-body"><div className="card-date"><CalendarDays size={14}/>{dateLabel(event.date)} <span>·</span> <MapPin size={13}/>{event.city}</div><h3><button onClick={()=>nav('/event/'+event.id)}>{event.title}</button></h3><div className="card-foot"><div><small>STARTING FROM</small><strong>{money(event.price)}</strong></div><button onClick={()=>nav('/event/'+event.id)}>View tickets <ArrowRight size={16}/></button></div></div></article>}
+function Discover({title,items,totalEvents,category,setCategory,search,setSearch,city,setCity,cityOptions,sort,setSort,maxPrice,setMaxPrice,startDate,setStartDate,endDate,setEndDate,onlyFavorites,setOnlyFavorites,nav,favorites,onFavorite,isSavedPage}) {
   return <div className="contain page-space"><div className="page-title"><span className="mini-label">YOUR WORLD OF EXPERIENCES</span><h1>{title}<span>.</span></h1><p>Find your people. Pick your moment. Book something memorable.</p></div>
     <div className="discovery-layout"><aside className="filters-panel"><div className="filters-head"><span><SlidersHorizontal size={18}/> Filters</span><button onClick={()=>{setSearch('');setCity('All');setCategory('All');setMaxPrice('');setStartDate('');setEndDate('');setSort('soonest');setOnlyFavorites(false);}}>Clear all</button></div>
       <label htmlFor="event-search">Search events</label><div className="input-with-icon"><Search size={17}/><input id="event-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Event, venue, city..."/></div>
@@ -313,10 +356,10 @@ function Discover({title,items,category,setCategory,search,setSearch,city,setCit
       <label htmlFor="event-start-date">From date</label><input id="event-start-date" type="date" value={startDate} max={endDate||undefined} onChange={e=>setStartDate(e.target.value)}/>
       <label htmlFor="event-end-date">To date</label><input id="event-end-date" type="date" value={endDate} min={startDate||undefined} onChange={e=>setEndDate(e.target.value)}/>
       {!isSavedPage&&<label className="checkbox-line"><input type="checkbox" checked={onlyFavorites} onChange={e=>setOnlyFavorites(e.target.checked)}/> Only saved events</label>}
-      <div className="filter-note"><ShieldCheck size={20}/><p>Every booking here is a clearly labeled project demo, not a paid ticket.</p></div>
+      <div className="filter-note"><ShieldCheck size={20}/><p>{isDemo?'Reservations in the browser demo are simulated.':'EventHub records reservations. Payments are arranged outside the website.'}</p></div>
     </aside>
     <section className="discovery-results"><div className="results-bar"><div><b>{items.length} events found</b><p>{isSavedPage?'Your bookmarked experiences':'Discover events across Pakistan'}</p></div><label>Sort by <select value={sort} onChange={e=>setSort(e.target.value)}><option value="soonest">Date: soonest</option><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
-      {items.length?<div className="event-grid results-grid">{items.map(e=><EventCard key={e.id} event={e} nav={nav} onFavorite={onFavorite} isFavorite={favorites.includes(e.id)}/>)}</div>:<Empty icon={Search} title="No matching events" text="Try a different city, category or search term." action={()=>{setSearch('');setCity('All');setCategory('All');setMaxPrice('');setStartDate('');setEndDate('');setOnlyFavorites(false);}} actionText="Reset filters"/>}
+      {items.length?<div className="event-grid results-grid">{items.map(e=><EventCard key={e.id} event={e} nav={nav} onFavorite={onFavorite} isFavorite={favorites.includes(e.id)}/>)}</div>:<Empty icon={Search} title={totalEvents?'No matching events':'No events available yet'} text={totalEvents?'Try a different city, category or search term.':'Published events will appear here when organisers add them.'} action={()=>{setSearch('');setCity('All');setCategory('All');setMaxPrice('');setStartDate('');setEndDate('');setOnlyFavorites(false);}} actionText="Reset filters"/>}
     </section></div>
   </div>;
 }
@@ -345,6 +388,8 @@ function Profile({user,nav,onSave,logout,onSignIn}) {
       <div className="profile-id">
         <div className="profile-avatar">{user.name.trim().split(/\s+/).map(word=>word[0]).slice(0,2).join('').toUpperCase()}</div>
         <h2>{user.name}</h2><p>{user.email}</p><span className="status confirmed">{user.role}</span>
+        {user.organizerStatus === 'pending' && <p className="mode-notice">Awaiting Admin Approval for organiser access.</p>}
+        {user.organizerStatus === 'rejected' && <p className="mode-notice">Organiser application rejected. Your customer account is still available.</p>}
         <button className="btn btn-muted" onClick={()=>nav(isStaff(user)?'/organizer':'/dashboard')}><LayoutDashboard size={18}/> My dashboard</button>
         <button className="btn btn-muted" onClick={()=>nav('/tickets')}><Ticket size={18}/> My bookings</button>
         <button className="btn btn-muted" onClick={()=>nav('/favorites')}><Heart size={18}/> Saved events</button>
@@ -365,6 +410,4 @@ function Profile({user,nav,onSave,logout,onSignIn}) {
 }
 function Empty({icon:Icon=Search,title,text,action,actionText}) {return <div className="empty-state"><Icon size={38}/><h2>{title}</h2>{text&&<p>{text}</p>}{action&&<button className="btn btn-coral" onClick={action}>{actionText||'Explore events'} <ArrowRight size={17}/></button>}</div>}
 function AccessDenied({nav,title='This page is restricted'}) {return <Empty icon={ShieldCheck} title={title} text="Sign in with the right account or return to the homepage." action={()=>nav('/')} actionText="Go home"/>}
-function About({nav}) {return <div className="contain page-space"><div className="page-title"><span className="mini-label">ABOUT EVENTHUB</span><h1>Made for memorable moments<span>.</span></h1><p>EventHub is a student-built event discovery and booking platform inspired by the needs of Pakistani audiences and organizers.</p></div><div className="white-panel"><h2>Semester project scope</h2><p className="bodycopy">Find events, save your favorites, preview ticket tiers, reserve demo tickets, generate QR codes and manage events through an organizer dashboard. The optional Node.js/Express/MongoDB backend provides real data persistence and server-side authentication.</p><p className="bodycopy">EventHub is independent and not affiliated with Bookme.pk. All checkout and ticketing features here are strictly for demonstration unless connected to verified event organizers and production payment systems.</p><button className="btn btn-coral" onClick={()=>nav('/events')}>Discover events <ArrowRight size={18}/></button></div></div>}
-function Footer({nav,onOrganizers}) {return <footer className="footer"><div className="contain footer-main"><div className="footer-brand"><div className="brand">✳ Event<span>Hub</span><b>.</b></div><p>Discover experiences. Create memories. Bringing people and moments together across Pakistan.</p><div className="social-icons"><Instagram size={19}/><Facebook size={19}/><Mail size={19}/></div></div><div><b>Explore</b><button onClick={()=>nav('/events')}>Browse events</button><button onClick={()=>nav('/favorites')}>Saved events</button><button onClick={()=>nav('/tickets')}>My tickets</button></div><div><b>EventHub</b><button onClick={()=>nav('/about')}>About us</button><button onClick={onOrganizers}>Organisers</button><button onClick={()=>nav('/profile')}>My account</button></div><div><b>We're here for you</b><p><MapPin size={15}/> Pakistan</p><p><ShieldCheck size={15}/> Student project demo</p><p><Headphones size={15}/> Community experiences</p></div></div><div className="contain footer-bottom"><span>© 2026 EventHub. All rights reserved.</span><span>Independent academic project · Payments simulated</span></div></footer>}
 export default App;

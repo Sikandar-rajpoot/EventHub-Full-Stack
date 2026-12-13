@@ -2,7 +2,13 @@
 
 Verification used isolated MongoDB databases and a disposable Compose project. The Windows runs used `npm.cmd` to avoid the PowerShell execution policy. The integration suite accepts either a local MongoDB executable or a test replica-set URI. Without either, Node reports the integration parent test as skipped.
 
-## Automated results
+## Organiser signup and approval verification
+
+The latest Windows run used `npm.cmd --prefix client run lint`, `npm.cmd --prefix client test`, `npm.cmd --prefix client run build`, and `npm.cmd --prefix server run check`. Lint, the production build and syntax checks passed. The frontend unit suite passed 3 tests. With `MONGO_TEST_BINARY` set to the local `mongod.exe`, `npm.cmd --prefix server test` passed 23 tests with zero failures and skips. This includes server validation, duplicate email handling, admin-only review, concurrent decisions, and compatibility with existing pending requests.
+
+The running Docker frontend and API were tested against Atlas `eventhub` using separate Chromium sessions. At 375 px, the signup page fit without horizontal overflow. The browser showed the pending confirmation after the API stored the application, and the account remained a customer in MongoDB. Pending organiser sign-in, anonymous review, and customer review were denied. An administrator approved one application and rejected another from **Users**. The approved applicant opened the organiser dashboard, uploaded an image, and used the authenticated API to save a private draft, publish it, and change ticket sales availability. The rejected applicant was blocked at organiser sign-in. Direct Atlas queries verified stored application details and review metadata. The isolated test accounts, event and image were removed and their absence was confirmed. The test did not modify existing records.
+
+## Earlier automated results
 
 | Test or command | Expected result | Observed result |
 | --- | --- | --- |
@@ -50,23 +56,48 @@ npm.cmd --prefix client audit --audit-level=high
 npm.cmd --prefix server audit --audit-level=high
 ```
 
-For the automated browser replay, use a disposable Compose project and a fresh volume. Choose unique fixture passwords and a random JWT secret. The browser test uses its organiser password from the process environment and creates a new sample account and event. Keep it pointed at the isolated stack.
+For the automated browser replay, use a separate Compose project and a fresh volume. Choose unique fixture passwords and a random JWT secret. The current browser script uses the local admin credentials from the process environment and creates clearly labelled users and records through the actual forms. Keep it pointed at the isolated stack.
 
 ```powershell
 npm.cmd install --prefix .submission-verification --no-save --no-package-lock playwright-core
-$env:EVENTHUB_API_PORT = '15000'
-$env:EVENTHUB_WEB_PORT = '18080'
-# Set JWT_SECRET and DEMO_ORGANIZER_PASSWORD via the process environment or local configuration.
-docker compose -p eventhub-assessment up --build -d --wait
-docker compose -p eventhub-assessment ps
-docker compose -p eventhub-assessment exec -T mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'
-curl.exe --fail http://localhost:15000/api/health
-node scripts/browser-smoke.cjs
-docker compose -p eventhub-assessment logs --tail 50 api frontend mongo-init
-docker compose -p eventhub-assessment down
+$env:EVENTHUB_API_PORT = '15010'
+$env:EVENTHUB_WEB_PORT = '18081'
+$env:EVENTHUB_MONGO_PORT = '27019'
+$env:EVENTHUB_TEST_API = 'http://localhost:15010'
+$env:EVENTHUB_TEST_ORIGIN = 'http://localhost:18081'
+$env:EVENTHUB_TEST_MONGO = 'mongodb://127.0.0.1:27019/eventhub?directConnection=true'
+$env:SEED_DEMO_DATA = 'true'
+# Create .submission-verification/isolated.env with only JWT_SECRET, DEMO_ADMIN_EMAIL and DEMO_ADMIN_PASSWORD.
+docker compose --env-file .submission-verification/isolated.env -p eventhub-assessment up --build -d --wait
+docker compose --env-file .submission-verification/isolated.env -p eventhub-assessment ps
+docker compose --env-file .submission-verification/isolated.env -p eventhub-assessment exec -T mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'
+curl.exe --fail http://localhost:15010/api/health
+node --env-file=.submission-verification/isolated.env scripts/browser-smoke.cjs
+docker compose --env-file .submission-verification/isolated.env -p eventhub-assessment logs --tail 50 api frontend mongo-init
+docker compose --env-file .submission-verification/isolated.env -p eventhub-assessment stop
 ```
 
-The script defaults to Windows Chrome and supports `CHROME_PATH`, `EVENTHUB_TEST_ORIGIN` and `EVENTHUB_TEST_API` overrides. Provide `DEMO_ORGANIZER_PASSWORD` to the browser script in the process environment even if Compose loads it from an ignored `.env` file.
+The script defaults to Windows Chrome and supports `CHROME_PATH`, `EVENTHUB_TEST_ORIGIN`, `EVENTHUB_TEST_API` and `EVENTHUB_TEST_MONGO` overrides. Provide `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` to the browser script in the process environment. If the Compose environment file contains organiser or customer seed credentials, use a separate ignored environment file with those fixture settings absent.
+
+## Connected reservations and media verification
+
+Run `00f3e188` used actual Chrome sessions, Express routes and an isolated native MongoDB replica set. The customer and organiser registered through the website. An administrator approved the organiser, who uploaded a PNG in the wizard and published a three-seat event. The image loaded on the mobile discovery card. The API re-encoded it as WebP. An API restart returned the same image bytes, published event and last seat counts.
+
+The customer reserved A1 and reopened the QR ticket after reload. The organiser and guest saw availability drop from three to two. A1 was blocked in the seat picker. Cancellation released A1 and restored the count to three. A second booking for A2 passed check-in, and a repeated check-in failed as expected. The Contact Us form returned a stored receipt and the admin inbox updated its status to reviewed.
+
+| Record | Observed ID |
+| --- | --- |
+| Customer | `6b1ea446e4183ca51078893f` |
+| Approved organiser | `6b1ea445e4183ca51078893e` |
+| Published event | `6b1ea448e4183ca510788941` |
+| Uploaded media | `6b1ea448e4183ca510788940` |
+| Cancelled booking | `6b1ea449e4183ca510788942` |
+| Checked-in booking | `6b1ea44ae4183ca510788943` |
+| Contact receipt | `6b1ea44ae4183ca510788944` |
+
+Counts in the temporary test database were 3 users (including the isolated administrator), 1 event, 1 media item, 2 bookings and 1 contact message. The process owned the test directory and cleaned it up after verification. These IDs are test evidence. The existing Docker database `eventhub` was queried read-only and showed 2 users, 0 events, 0 bookings and 1 existing contact message. The existing Docker services were healthy; replacing their images required a declined approval. Local Docker Compose validation passed for the new configuration. The updated Docker image and hosted Vercel deployment remain unverified.
+
+The final automated rerun passed 3 frontend tests and 18 backend tests, with zero failures or skips. Frontend lint, both production bundle configurations, backend syntax, the browser-demo smoke check and local actionlint validation passed. Both final npm dependency audits reported zero vulnerabilities. The added tests verified catalogue publication without draft disclosure, oversized and invalid uploads, upload ownership, cover replacement, and admin-only contact updates and booking cancellation.
 
 ## Security checks
 

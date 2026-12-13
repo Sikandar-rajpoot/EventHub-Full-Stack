@@ -2,6 +2,7 @@ import seedEvents from '../data/events.json';
 import { BOOKING_LIMIT, PAYMENT_METHODS, SEATING_LIMIT, holdsTickets, inventory, isStaff, seatMap } from './ticketing.js';
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 export const isDemo = !API_URL;
+export const mediaUrl = value => !isDemo && value?.startsWith('/api/media/') ? API_URL + value : value;
 const KEYS = { events:'evhub_v2_events', users:'evhub_v2_users', bookings:'evhub_v2_bookings', session:'evhub_v2_session', token:'evhub_v2_token' };
 const get = (key, fallback) => { try { const v=JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; } };
 const put = (key,value) => { localStorage.setItem(key,JSON.stringify(value)); return value; };
@@ -30,8 +31,8 @@ async function request(path, options={}) {
   const token = localStorage.getItem(KEYS.token) || '';
   const response = await fetch(API_URL+path, {
     method: options.method || 'GET',
-    headers: {'Content-Type':'application/json', ...(token?{Authorization:`Bearer ${token}`}:{})},
-    body: options.body===undefined?undefined:JSON.stringify(options.body)
+    headers: {'Content-Type':options.file?.type ?? 'application/json', ...(token?{Authorization:`Bearer ${token}`}:{})},
+    body: options.file ?? (options.body===undefined?undefined:JSON.stringify(options.body))
   });
   const result = await response.json().catch(()=>({}));
   if (!response.ok) {
@@ -82,14 +83,34 @@ async function registerDemo(name, email, password, role) {
 
 export const api = {
   sessionToken: () => localStorage.getItem(KEYS.token),
+  uploadImage: file => request('/api/organizer/media', { method: 'POST', file }),
+  adminMessages: before => request('/api/admin/contact' + (before ? '?before=' + encodeURIComponent(before) : '')),
+  updateMessage: (id, status) => request('/api/admin/contact/' + id, { method: 'PATCH', body: { status } }),
+  cancelAsAdmin: id => request('/api/admin/bookings/' + id + '/cancel', { method: 'POST' }),
+  async submitContact(details) {
+    if (isDemo) throw Error('Submitting messages requires connected mode.');
+    const result = await request('/api/contact', { method: 'POST', body: details });
+    if (!/^[a-f\d]{24}$/i.test(result.reference)) throw Error('The server did not confirm that your message was saved.');
+    return result.reference;
+  },
   async events() { if(!isDemo) return (await request('/api/events')).map(normalizeEvent);init();const bookings=get(KEYS.bookings,[]);return copy(get(KEYS.events,seeded).filter(e=>e.status==='published').map(e=>demoEvent(e,bookings))); },
   async event(id) {if(!isDemo)return normalizeEvent(await request('/api/events/'+id));init();const e=findEvent(id);if(e?.status!=='published') throw Error('Event not found.');return copy(demoEvent(e,get(KEYS.bookings,[])));},
-  async me() {if(!isDemo){if(!localStorage.getItem(KEYS.token)) return null;try{return await request('/api/me');}catch{localStorage.removeItem(KEYS.token);return null;}}init();return publicDemoUser(current());},
+  async me() {
+    if (isDemo) { init(); return publicDemoUser(current()); }
+    if (!localStorage.getItem(KEYS.token)) return null;
+    try {
+      return await request('/api/me');
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      localStorage.removeItem(KEYS.token);
+      return null;
+    }
+  },
   async login(email,password,organizerOnly=false) {
     const checkRole = user => {
       if (organizerOnly && !isStaff(user)) throw Error('This is a customer account. Sign in with an organiser account to create events.');
     };
-    if(!isDemo){const res=await request('/api/auth/login',{method:'POST',body:{email,password}});checkRole(res.user);localStorage.setItem(KEYS.token,res.token);return res.user;}
+    if(!isDemo){const res=await request('/api/auth/login',{method:'POST',body:{email,password,accountType:organizerOnly?'organizer':'customer'}});checkRole(res.user);localStorage.setItem(KEYS.token,res.token);return res.user;}
     init();const u=get(KEYS.users,seededUsers).find(x=>x.email===String(email).toLowerCase().trim());
     if(!u)throw Error('Email not found in demo. Try a demo account or register.');
     const verified = u.passwordHash ? await digest(u.salt+password)===u.passwordHash : password==='Demo1234!';
@@ -101,8 +122,13 @@ export const api = {
     if(!isDemo){const r=await request('/api/auth/register',{method:'POST',body:{name,email,password}});localStorage.setItem(KEYS.token,r.token);return r.user;}
     return registerDemo(name,email,password,'customer');
   },
-  async registerOrganizer(name,email,password) {
-    if(!isDemo) throw Error('Ask your EventHub administrator to activate organiser access.');
+  async registerOrganizer({ name, email, password, confirm, organizationName, phone, city }) {
+    if(!isDemo) {
+      const { user } = await request('/api/auth/register', { method: 'POST', body: {
+        name, email, password, confirmPassword: confirm, organizationName, phone, city, accountType: 'organizer'
+      } });
+      return user;
+    }
     return registerDemo(name,email,password,'organizer');
   },
   async logout() {localStorage.removeItem(KEYS.token);localStorage.removeItem(KEYS.session);},
@@ -232,5 +258,5 @@ export const api = {
     });
   },
   async adminUsers() {if(!isDemo)return request('/api/admin/users');const u=requireDemo();if(u.role!=='admin')throw Error('Admin only.');return get(KEYS.users,seededUsers).map(publicDemoUser);},
-  async activateOrganizer(id) { return request('/api/admin/users/'+id+'/activate-organizer',{method:'POST'}); }
+  async reviewOrganizer(id, status) { return request('/api/admin/users/'+id+'/organizer-application',{method:'PATCH',body:{status}}); }
 };

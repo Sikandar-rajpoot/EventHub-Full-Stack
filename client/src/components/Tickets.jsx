@@ -1,13 +1,14 @@
 import QRCode from 'react-qr-code';
 import { ArrowLeft, ArrowRight, CalendarDays, Download, MapPin, QrCode, Ticket } from 'lucide-react';
 import { dateLabel, localDateKey, money } from '../lib/ticketing.js';
+import { isDemo, mediaUrl } from '../lib/api.js';
 
-const STATUS = { confirmed: 'Demo confirmed', 'checked-in': 'Checked in', cancelled: 'Cancelled' };
+const STATUS = { confirmed: isDemo ? 'Demo confirmed' : 'Confirmed', 'checked-in': 'Checked in', cancelled: 'Cancelled' };
 
 function TicketList({ bookings, nav, cancel }) {
   if (!bookings.length) return <p className="bodycopy">No bookings to show.</p>;
   return <div className="ticket-list">{bookings.map(booking => <article className="ticket-item" key={booking.id}>
-    {booking.event?.image && <img src={booking.event.image} loading="lazy" decoding="async" alt="" />}
+    {booking.event?.image && <img src={mediaUrl(booking.event.image)} loading="lazy" decoding="async" alt="" onError={error => { error.currentTarget.hidden = true; }} />}
     <div className="ticket-item-content">
       <span className="mini-label">{booking.tierName || 'Event pass'}</span><h3>{booking.event?.title || 'Event'}</h3>
       <p><CalendarDays size={15} />{dateLabel(booking.event?.date)}{booking.event?.city ? ` · ${booking.event.city}` : ''}</p>
@@ -52,7 +53,7 @@ export function TicketPage({ booking, user, nav, onSignIn }) {
   return <section className="contain ticket-page">
     <button className="back-link no-print" onClick={() => nav('/tickets')}><ArrowLeft size={17} /> All my tickets</button>
     <div className="page-title no-print"><h1>{cancelled ? 'Booking cancelled' : 'Your digital ticket'}<span>.</span></h1>
-      <p>{cancelled ? 'This booking is closed.' : booking.status === 'confirmed' ? 'Your demo booking is confirmed.' : 'This demo ticket has been checked in.'}</p>
+      <p>{cancelled ? 'This booking is closed.' : booking.status === 'confirmed' ? 'Your reservation is confirmed.' : 'This ticket has been checked in.'}</p>
     </div>
     <div className="qr-ticket">
       <div className="qr-left"><span>✳ EVENTHUB · E-TICKET</span><h2>{booking.event?.title || 'Event'}</h2>
@@ -67,10 +68,10 @@ export function TicketPage({ booking, user, nav, onSignIn }) {
       </div>
       <div className="qr-right">
         {!cancelled && <div className="qr-square"><QRCode value={booking.code || booking.id} size={160} title={`Booking reference for ${booking.event?.title || 'Event'}`} fgColor="#111827" bgColor="#ffffff" /></div>}
-        <b>{booking.code}</b><small>Demo booking reference</small>
+        <b>{booking.code}</b><small>Booking reference</small>
       </div>
     </div>
-    <p className="ticket-footer-note">Demo ticket for LHPK6019. Valid for the EventHub demonstration only.</p>
+    <p className="ticket-footer-note">{isDemo ? 'Browser demo ticket for LHPK6019.' : 'Present the booking reference at check-in. EventHub does not collect payment.'}</p>
     <div className="print-actions no-print">
       {!cancelled && <button className="btn btn-coral" onClick={() => window.print()}><Download size={18} /> Print / Save as PDF</button>}
       <button className="btn btn-muted" onClick={() => nav('/events')}>Explore more events <ArrowRight size={17} /></button>

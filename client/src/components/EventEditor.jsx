@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from 'lucide-react';
-import { isDemo } from '../lib/api.js';
+import { api, isDemo, mediaUrl } from '../lib/api.js';
 import { dateLabel, httpUrl, money, SEATING_LIMIT } from '../lib/ticketing.js';
 
 const STEPS = ['Event details', 'Venue & schedule', 'Tickets', 'Preview'];
@@ -13,7 +13,7 @@ const TICKETS = [
 
 function createForm(item, organizerName) {
   return {
-    title: '', category: 'Music', description: '', image: COVER, city: 'Lahore', venue: '',
+    title: '', category: 'Music', description: '', image: isDemo ? COVER : '', city: 'Lahore', venue: '',
     address: '', location: '', date: '', time: '18:00', endTime: '', organizerName,
     featured: false, seatingMode: 'general', ...item,
     galleryText: item?.gallery?.join('\n') ?? '',
@@ -29,8 +29,8 @@ function validate(form, step, publishing = true, existing = false) {
   if (step === 0) {
     if (form.title.trim().length < 3) return 'Enter an event title with at least 3 characters.';
     if (publishing && form.description.trim().length < 8) return 'Enter an event description with at least 8 characters.';
-    if (form.image && !httpUrl(form.image)) return 'Use an HTTP or HTTPS cover image URL.';
-    if (gallery.length > 6 || gallery.some(url => !httpUrl(url))) return 'Enter up to six HTTP or HTTPS gallery image URLs, one per line.';
+    if (form.image && !httpUrl(mediaUrl(form.image))) return 'Use a valid cover image.';
+    if (gallery.length > 6 || gallery.some(url => !httpUrl(mediaUrl(url)))) return 'Choose up to six gallery images.';
     if (publishing && !form.organizerName.trim()) return 'Enter the organiser name.';
   }
   if (step === 1) {
@@ -58,6 +58,7 @@ export default function EventEditor({ item, onSave, nav, user, categories, citie
   const [form, setForm] = useState(() => createForm(item, user.name));
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const stepHeading = useRef(null);
   useEffect(() => { if (step > 0) stepHeading.current?.focus(); }, [step]);
@@ -70,6 +71,30 @@ export default function EventEditor({ item, onSave, nav, user, categories, citie
     setError('');
     setStep(next);
   };
+
+  async function upload(event, cover) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (!files.length) return;
+    const existing = form.galleryText.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+    if (!cover && existing.length + files.length > 6) return setError('Choose up to six gallery images.');
+    if (files.some(file => file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+      return setError('Choose JPEG, PNG or WebP files up to 5 MB each.');
+    }
+    setError('');
+    setUploading(true);
+    try {
+      for (const file of files) {
+        const { url } = await api.uploadImage(file);
+        if (cover) change('image', url);
+        else setForm(previous => ({ ...previous, galleryText: [previous.galleryText, url].filter(Boolean).join('\n') }));
+      }
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function save(status) {
     const publishing = status === 'published';
@@ -100,6 +125,7 @@ export default function EventEditor({ item, onSave, nav, user, categories, citie
 
   function next(event) {
     event.preventDefault();
+    if (busy || uploading) return;
     if (step === STEPS.length - 1) return save('published');
     const problem = validate(form, step, true, item?.status === 'published');
     if (problem) return setError(problem);
@@ -121,13 +147,30 @@ export default function EventEditor({ item, onSave, nav, user, categories, citie
           {field('title', 'Event title', { maxLength: 140, required: true })}
           <label>Category<select value={form.category} onChange={event => change('category', event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
           <label className="wide">Event description<textarea rows={5} maxLength={3000} required value={form.description} onChange={event => change('description', event.target.value)} /></label>
-          {field('image', 'Cover image URL', { type: 'url' })}
+          {isDemo ? field('image', 'Cover image URL', { type: 'url' }) : <div className="wide">
+            <label htmlFor="event-cover">Cover image (JPEG, PNG or WebP)</label>
+            <input id="event-cover" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={event => upload(event, true)} />
+            {form.image && <div className="editor-media-item">
+              <img src={mediaUrl(form.image)} alt="Event cover preview" />
+              <button type="button" className="btn btn-muted btn-small" disabled={uploading || busy} onClick={() => change('image', '')}>Remove cover</button>
+            </div>}
+          </div>}
           {field('organizerName', 'Organiser name', { maxLength: 100, required: true })}
-          <div className="wide">
+          {isDemo ? <div className="wide">
             <label htmlFor="event-gallery-urls">Gallery image URLs (optional)</label>
             <textarea id="event-gallery-urls" aria-describedby="event-gallery-hint" rows={3} value={form.galleryText} onChange={event => change('galleryText', event.target.value)} />
             <small className="helper-text" id="event-gallery-hint">Up to six image links, one per line.</small>
-          </div>
+          </div> : <div className="wide">
+            <label htmlFor="event-gallery">Gallery images (optional)</label>
+            <input id="event-gallery" type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={event => upload(event, false)} />
+            <div className="editor-media-grid">
+              {form.galleryText.split(/\r?\n/).filter(Boolean).map((url, index, images) => <div className="editor-media-item" key={url + index}>
+                <img src={mediaUrl(url)} alt={`Gallery preview ${index + 1}`} />
+                <button type="button" className="btn btn-muted btn-small" disabled={uploading || busy}
+                  onClick={() => change('galleryText', images.filter((_, position) => position !== index).join('\n'))}>Remove image {index + 1}</button>
+              </div>)}
+            </div>
+          </div>}
           <label className="wide checkbox-line"><input type="checkbox" checked={form.featured} onChange={event => change('featured', event.target.checked)} /> Feature this event on the homepage</label>
         </div>}
         {step === 1 && <div className="form-grid">
@@ -162,7 +205,7 @@ export default function EventEditor({ item, onSave, nav, user, categories, citie
           )}
         </>}
         {step === 3 && <article className="editor-preview">
-          {httpUrl(form.image) && <img src={form.image} alt="" />}
+          {httpUrl(mediaUrl(form.image)) && <img src={mediaUrl(form.image)} alt="" />}
           <div><p className="mini-label">{form.category} · {form.city}</p><h3>{form.title}</h3>
             <p>{dateLabel(form.date)} · {form.time}{form.endTime && `–${form.endTime}`}</p><p>{form.venue}{form.address && `, ${form.address}`}</p>
             <p>Hosted by {form.organizerName}</p><p className="bodycopy">{form.description}</p>
@@ -170,10 +213,11 @@ export default function EventEditor({ item, onSave, nav, user, categories, citie
           </div>
         </article>}
         {error && <p className="error-line" role="alert">{error}</p>}
+        {uploading && <p role="status" className="mode-notice">Uploading event images…</p>}
         <div className="editor-actions">
           {step > 0 && <button className="btn btn-muted" type="button" disabled={busy} onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button>}
-          {item?.status !== 'published' && <button className="btn btn-muted" type="button" disabled={busy} onClick={() => save('draft')}>Save draft</button>}
-          <button className="btn btn-coral" disabled={busy} type="submit">
+          {item?.status !== 'published' && <button className="btn btn-muted" type="button" disabled={busy || uploading} onClick={() => save('draft')}>Save draft</button>}
+          <button className="btn btn-coral" disabled={busy || uploading} type="submit">
             {busy ? <LoaderCircle className="spin" size={17} /> : step < 3 ? <ArrowRight size={17} /> : <Check size={17} />}
             {step < 3 ? 'Continue' : item?.status === 'published' ? 'Save published changes' : 'Publish event'}
           </button>

@@ -68,16 +68,17 @@ async function reserve(input, user) {
       requestHash: requestId ? requestHash : undefined, attendee: attendee ?? { name: user.name, email: user.email },
       eventSnapshot: Object.fromEntries(eventFields.map(key => [key, event[key]])),
       unitPrice: tier.price, total: ticketTotal(tier.price, quantity),
-      code: 'EH-' + randomBytes(16).toString('hex').toUpperCase(), paymentMethod
+      code: 'EH-' + randomBytes(16).toString('hex').toUpperCase(), paymentMethod,
+      paymentStatus: paymentMethod === 'Reservation' ? 'unpaid' : 'simulated'
     });
     await booking.save({ session });
     return { booking: serializeBooking(booking, serializeEvent(event)), event: serializeEvent(event), created: true };
   });
 }
 
-async function cancel(id, user) {
+async function cancel(id, user, administrator = false) {
   return transaction(async session => {
-    const booking = await Booking.findOne({ _id: id, user: user._id }).session(session);
+    const booking = await Booking.findOne({ _id: id, ...(administrator && user.role === 'admin' ? {} : { user: user._id }) }).session(session);
     if (!booking) throw new HttpError(404, 'Booking not found.');
     if (booking.status !== 'confirmed') throw new HttpError(409, 'Booking cannot be cancelled.');
     const event = await Event.findById(booking.event).session(session);

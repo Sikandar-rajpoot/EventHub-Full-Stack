@@ -31,6 +31,8 @@ function attachRealtime({ server, origins, resolveUser }) {
           const user = await resolveUser(message.token);
           if (!['organizer', 'admin'].includes(user?.role)) throw new Error('Staff access required');
           socket.subscription = { userId: String(user._id), admin: user.role === 'admin' };
+        } else if (message.catalog === true) {
+          socket.subscription = { catalog: true };
         } else {
           if (!isId(message.eventId) || !await Event.exists({ _id: message.eventId, status: 'published' })) throw new Error('Event unavailable');
           socket.subscription = { eventId: message.eventId.toLowerCase() };
@@ -61,6 +63,8 @@ function attachRealtime({ server, origins, resolveUser }) {
         if (!subscription) continue;
         if (subscription.admin || subscription.userId === String(event.organizer)) {
           send(socket, { type: 'staff-changed', eventId: event.id, action });
+        } else if (subscription.catalog && (event.status === 'published' || wasPublished)) {
+          send(socket, { type: 'catalog-changed', eventId: event.id, action });
         } else if (subscription.eventId === event.id && (event.status === 'published' || wasPublished) && action !== 'checked-in') {
           send(socket, { type: 'event-changed', eventId: event.id, action });
           if (event.status !== 'published' || action === 'deleted') socket.close(1000, 'Event unpublished');

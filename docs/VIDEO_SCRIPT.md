@@ -1,6 +1,6 @@
 # EventHub – four-minute demonstration
 
-Record one narrated video in your own voice. Aim to finish at 3:55. Use synthetic accounts and attendees. Prepare the organiser profile, a customer profile and a guest observer tab. Pre-fill the event wizard with a title, description, venue, future date and three numbered General seats. Keep it at Preview. Have a second confirmed sample ticket ready for check-in.
+Record one narrated video in your own voice. Aim to finish at 3:55. Use synthetic accounts and attendees. Prepare the organiser profile, a customer profile and a guest observer tab at `http://localhost:18080`. Pre-fill the event wizard with a title, description, venue, future date and three numbered General seats. Keep it at Preview. Have a second confirmed sample ticket ready for check-in.
 
 | Time | Screen and action |
 | --- | --- |

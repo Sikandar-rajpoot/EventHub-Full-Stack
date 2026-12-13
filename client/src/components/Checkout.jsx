@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, CreditCard, LoaderCircle, Minus, Plus, ShieldCheck } from 'lucide-react';
-import { isDemo } from '../lib/api.js';
+import { isDemo, mediaUrl } from '../lib/api.js';
 import { BOOKING_LIMIT, PAYMENT_METHODS, dateLabel, money, seatMap } from '../lib/ticketing.js';
 
 const STEPS = ['Tickets & seats', 'Attendee', 'Review & confirm'];
@@ -67,6 +67,12 @@ export default function Checkout({ event, route, user, onBook, nav, requireLogin
       setError('Review your selection. One or more tickets are unavailable.');
       return;
     }
+    if (!reserved && quantity > maximum) {
+      setQuantity(maximum);
+      setStep(0);
+      setError('Availability changed. Review the updated quantity before confirming.');
+      return;
+    }
     if (step === 0) return setStep(1);
     if (step === 1) {
       if (attendee.name.trim().length < 2) return setError('Enter the attendee’s full name.');
@@ -74,7 +80,8 @@ export default function Checkout({ event, route, user, onBook, nav, requireLogin
     }
     setBusy(true);
     try {
-      const order = { eventId: event.id, tierId: tier.id, quantity: count, seatIds: selected, attendee, paymentMethod: method };
+      const order = { eventId: event.id, tierId: tier.id, quantity: count, seatIds: selected, attendee,
+        ...(isDemo ? { paymentMethod: method } : {}) };
       const signature = JSON.stringify(order);
       if (!isDemo && bookingRequest.current.signature !== signature) {
         bookingRequest.current = { signature, id: crypto.randomUUID() };
@@ -90,7 +97,7 @@ export default function Checkout({ event, route, user, onBook, nav, requireLogin
 
   return <section className="contain checkout-page">
     <button className="back-link" onClick={() => nav('/event/' + event.id)}><ArrowLeft size={17} /> Back to event</button>
-    <div className="page-title"><h1>Book your tickets<span>.</span></h1><p>Reserve tickets for {event.title}. Checkout is simulated.</p></div>
+    <div className="page-title"><h1>Book your tickets<span>.</span></h1><p>Reserve tickets for {event.title}. {isDemo ? 'Checkout is simulated.' : 'The confirmed reservation is saved to your account.'}</p></div>
     <ol className="flow-steps" aria-label="Booking progress">{STEPS.map((label, index) =>
       <li key={label} aria-current={step === index ? 'step' : undefined}><span>{index + 1}</span>{label}</li>
     )}</ol>
@@ -121,26 +128,26 @@ export default function Checkout({ event, route, user, onBook, nav, requireLogin
         </>}
         {step === 2 && <>
           <p className="bodycopy"><strong>{attendee.name}</strong> · {attendee.email}</p>
-          <p className="mode-notice"><ShieldCheck size={18} /> Choose a simulation. No card details or money are collected.</p>
-          <fieldset className="payment-options"><legend>Simulated payment method</legend>
+          <p className="mode-notice"><ShieldCheck size={18} /> {isDemo ? 'Choose a payment simulation.' : 'Confirm your reservation. Payment is not collected on EventHub.'}</p>
+          {isDemo && <fieldset className="payment-options"><legend>Simulated payment method</legend>
             {PAYMENT_METHODS.map(option => <label key={option}><input type="radio" name="payment" checked={method === option} onChange={() => setMethod(option)} /><CreditCard size={18} />{option}</label>)}
-          </fieldset>
+          </fieldset>}
         </>}
         {error && <p className="error-line" role="alert">{error}</p>}
         <div className="editor-actions">
           {step > 0 && <button type="button" className="btn btn-muted" disabled={busy} onClick={() => { setError(''); setStep(step - 1); }}><ArrowLeft size={17} /> Back</button>}
           <button type="submit" className="btn btn-coral" disabled={busy || (step === 0 && count < 1)}>
             {busy ? <LoaderCircle className="spin" size={18} /> : step === 2 ? <CheckCircle2 size={18} /> : <ArrowRight size={18} />}
-            {step === 2 ? 'Confirm demo booking' : 'Continue'}
+            {step === 2 ? (isDemo ? 'Confirm demo booking' : 'Confirm reservation') : 'Continue'}
           </button>
         </div>
       </div>
       <aside className="checkout-summary"><div className="booking-widget">
         <h2>Order summary</h2>
-        <div className="summary-event">{event.image && <img src={event.image} alt="" />}<div><b>{event.title}</b><span><CalendarDays size={13} />{dateLabel(event.date)}</span></div></div>
+        <div className="summary-event">{event.image && <img src={mediaUrl(event.image)} alt="" onError={error => { error.currentTarget.hidden = true; }} />}<div><b>{event.title}</b><span><CalendarDays size={13} />{dateLabel(event.date)}</span></div></div>
         <div className="summary-line"><span>{tier.name} × {count}</span><b>{money(tier.price)} each</b></div>
         {reserved && <div className="summary-line"><span>Seats</span><b>{selected.join(', ') || 'None'}</b></div>}
-        <div className="summary-total"><span>Demo total</span><b>{money(tier.price * count)}</b></div>
+        <div className="summary-total"><span>{isDemo ? 'Demo total' : 'Reservation total'}</span><b>{money(tier.price * count)}</b></div>
       </div></aside>
     </form>
   </section>;

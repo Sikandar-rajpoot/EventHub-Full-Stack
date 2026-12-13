@@ -7,21 +7,21 @@ EventHub is an LHPK6019 Full-Stack Development semester project for discovering 
 | Connected | Express and MongoDB hold accounts, event records and bookings. Customers register, admins can activate organiser access, and organisers manage their own events. Event and staff views receive scoped WebSocket notifications. |
 | Browser demo | An empty `VITE_API_URL` enables browser-local sample accounts and data. Demo accounts use publicly displayed sample credentials. Bookings persist in that browser and are independent of other browsers. |
 
-All payments and admission tickets are for academic demonstration.
+Connected reservations, inventory, uploads and check-in are stored in MongoDB. Checkout reserves tickets without collecting payment details. Browser-demo activity stays local to that browser.
 
 ## Run the connected application
 
-Install Docker Desktop with Compose, copy the environment template and fill in the JWT secret and the organiser/admin fixture passwords locally. Generate unique values with the command below and put them in the ignored `.env` file. Restart with `--build` after changing the frontend API URL.
+Install Docker Desktop with Compose and set a random JWT secret in the ignored `.env` file. Automatic seeding is disabled by default. Restart with `--build` after changing the frontend API URL.
 
 ```powershell
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 docker compose up --build -d --wait
 docker compose ps
-curl.exe --fail http://localhost:5000/api/health
+curl.exe --fail http://localhost:15000/api/health
 ```
 
-Open <http://localhost:8080>. A port already in use can be changed with `EVENTHUB_API_PORT` or `EVENTHUB_WEB_PORT` in `.env`. Use the same hostname in the browser as in the allowed origin. See [Deployment](docs/DEPLOYMENT.md) for native MongoDB replica-set setup, environment settings, verification and safe shutdown.
+Open <http://localhost:18080>. Use the defaults or adjust the host ports in `.env`. Open the [MongoDB Compass guide](docs/MONGODB_COMPASS_GUIDE.md) for local database access and account setup, or [Deployment](docs/DEPLOYMENT.md) for native MongoDB and Docker configuration.
 
 ## Run the browser demo
 

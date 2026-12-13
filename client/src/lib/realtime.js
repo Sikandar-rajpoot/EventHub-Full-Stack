@@ -21,7 +21,7 @@ export function subscribeToChanges(apiUrl, subscription, onChange, onStatus) {
         attempts = 0;
         onStatus('live');
         onChange();
-      } else if (['event-changed', 'staff-changed'].includes(message.type)) onChange();
+      } else if (['event-changed', 'staff-changed', 'catalog-changed'].includes(message.type)) onChange();
     };
     socket.onerror = () => socket.close();
     socket.onclose = event => {
