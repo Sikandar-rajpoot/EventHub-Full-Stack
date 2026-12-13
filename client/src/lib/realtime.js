@@ -6,6 +6,7 @@ export function subscribeToChanges(apiUrl, subscription, onChange, onStatus) {
   let timer;
   let dropTimer;
   let attempts = 0;
+  let subscribed = false;
 
   function connect() {
     if (!active) return;
@@ -20,7 +21,8 @@ export function subscribeToChanges(apiUrl, subscription, onChange, onStatus) {
         clearTimeout(dropTimer);
         attempts = 0;
         onStatus('live');
-        onChange();
+        onChange(subscribed ? 'resubscribed' : 'initial-subscription');
+        subscribed = true;
       } else if (['event-changed', 'staff-changed', 'catalog-changed'].includes(message.type)) onChange();
     };
     socket.onerror = () => socket.close();

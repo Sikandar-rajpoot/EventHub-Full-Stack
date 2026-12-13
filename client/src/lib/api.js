@@ -28,10 +28,11 @@ function init() {
   }
 }
 async function request(path, options={}) {
-  const token = localStorage.getItem(KEYS.token) || '';
+  const token = options.public ? '' : localStorage.getItem(KEYS.token) || '';
+  const contentType = options.file?.type ?? (options.body === undefined ? null : 'application/json');
   const response = await fetch(API_URL+path, {
     method: options.method || 'GET',
-    headers: {'Content-Type':options.file?.type ?? 'application/json', ...(token?{Authorization:`Bearer ${token}`}:{})},
+    headers: { ...(contentType ? { 'Content-Type': contentType } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: options.file ?? (options.body===undefined?undefined:JSON.stringify(options.body))
   });
   const result = await response.json().catch(()=>({}));
@@ -93,8 +94,8 @@ export const api = {
     if (!/^[a-f\d]{24}$/i.test(result.reference)) throw Error('The server did not confirm that your message was saved.');
     return result.reference;
   },
-  async events() { if(!isDemo) return (await request('/api/events')).map(normalizeEvent);init();const bookings=get(KEYS.bookings,[]);return copy(get(KEYS.events,seeded).filter(e=>e.status==='published').map(e=>demoEvent(e,bookings))); },
-  async event(id) {if(!isDemo)return normalizeEvent(await request('/api/events/'+id));init();const e=findEvent(id);if(e?.status!=='published') throw Error('Event not found.');return copy(demoEvent(e,get(KEYS.bookings,[])));},
+  async events() { if(!isDemo) return (await request('/api/events', { public: true })).map(normalizeEvent);init();const bookings=get(KEYS.bookings,[]);return copy(get(KEYS.events,seeded).filter(e=>e.status==='published').map(e=>demoEvent(e,bookings))); },
+  async event(id) {if(!isDemo)return normalizeEvent(await request('/api/events/'+id, { public: true }));init();const e=findEvent(id);if(e?.status!=='published') throw Error('Event not found.');return copy(demoEvent(e,get(KEYS.bookings,[])));},
   async me() {
     if (isDemo) { init(); return publicDemoUser(current()); }
     if (!localStorage.getItem(KEYS.token)) return null;

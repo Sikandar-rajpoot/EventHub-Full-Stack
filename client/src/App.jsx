@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, ArrowRight, CalendarDays, Camera, Check,
   Heart, LayoutDashboard, LoaderCircle, LogOut, MapPin, Menu, Music2, Palette,
@@ -8,12 +8,18 @@ import {
 import { api, API_URL, isDemo, mediaUrl } from './lib/api.js';
 import { subscribeToChanges } from './lib/realtime.js';
 import { dateLabel, isStaff, localDateKey, money } from './lib/ticketing.js';
-import Checkout from './components/Checkout.jsx';
-import Auth from './components/AccountAccess.jsx';
-import EventDetail from './components/EventDetail.jsx';
-import OrganizerDashboard from './components/OrganizerDashboard.jsx';
-import { MyTickets, TicketPage } from './components/Tickets.jsx';
-import { AboutPage, CompanyMenu, ContactPage, MobileCompanyLinks, ServicesPage, SiteFooter } from './components/CompanyPages.jsx';
+import { CompanyMenu, MobileCompanyLinks, SiteFooter } from './components/CompanyNavigation.jsx';
+import { heroMedia } from './lib/heroMedia.js';
+
+const AboutPage = lazy(() => import('./components/CompanyPages.jsx').then(module => ({ default: module.AboutPage })));
+const ServicesPage = lazy(() => import('./components/CompanyPages.jsx').then(module => ({ default: module.ServicesPage })));
+const ContactPage = lazy(() => import('./components/CompanyPages.jsx').then(module => ({ default: module.ContactPage })));
+const Checkout = lazy(() => import('./components/Checkout.jsx'));
+const Auth = lazy(() => import('./components/AccountAccess.jsx'));
+const EventDetail = lazy(() => import('./components/EventDetail.jsx'));
+const OrganizerDashboard = lazy(() => import('./components/OrganizerDashboard.jsx'));
+const MyTickets = lazy(() => import('./components/Tickets.jsx').then(module => ({ default: module.MyTickets })));
+const TicketPage = lazy(() => import('./components/Tickets.jsx').then(module => ({ default: module.TicketPage })));
 
 const categories = [
   {name:'Music', icon:Music2,subtitle:'Live performances'},
@@ -26,6 +32,24 @@ const categories = [
   {name:'Arts',icon:Camera,subtitle:'Culture & creativity'}
 ];
 const cities = ['All','Lahore','Karachi','Islamabad','Faisalabad'];
+const cityImages = import.meta.glob('./assets/city-*.webp', { eager: true, query: '?url', import: 'default' });
+const cardImageSizes = '(max-width: 580px) 46vw, (max-width: 900px) 30vw, 280px';
+
+function eventImageSources(value) {
+  if (!value) return undefined;
+  const source = mediaUrl(value);
+  if (value.startsWith('/api/media/')) return [320, 640, 960].map(width => `${source}?w=${width} ${width}w`).join(', ');
+  try {
+    const url = new URL(source);
+    if (url.hostname !== 'images.unsplash.com') return undefined;
+    url.searchParams.set('auto', 'format');
+    url.searchParams.set('q', '72');
+    return [320, 640, 960].map(width => {
+      url.searchParams.set('w', width);
+      return `${url.href} ${width}w`;
+    }).join(', ');
+  } catch { return undefined; }
+}
 function App() {
   const [route,setRoute] = useState(window.location.hash.slice(1)||'/');
   const [events,setEvents] = useState([]);
@@ -39,6 +63,7 @@ function App() {
   const [staffError,setStaffError] = useState('');
   const [bookingState,setBookingState] = useState('loading');
   const [loading,setLoading] = useState(true);
+  const [eventsLoading,setEventsLoading] = useState(true);
   const [eventsError,setEventsError] = useState('');
   const [toast,setToast] = useState('');
   const [mobile,setMobile] = useState(false);
@@ -52,6 +77,7 @@ function App() {
   const [startDate,setStartDate] = useState('');
   const [endDate,setEndDate] = useState('');
   const [onlyFavorites,setOnlyFavorites] = useState(false);
+  const bookingView = route === '/tickets' || route === '/dashboard' || route.startsWith('/ticket/');
 
   useEffect(()=>{
     const handler=()=>{setRoute(window.location.hash.slice(1)||'/');setMobile(false);window.scrollTo({top:0,behavior:'instant'});};
@@ -59,24 +85,25 @@ function App() {
   },[]);
   useEffect(()=>{
     let alive=true;
-    Promise.allSettled([api.events(),api.me()]).then(([eventList,account])=>{
+    api.events().then(list => { if (alive) setEvents(list); })
+      .catch(error => { if (alive) setEventsError(error.message); })
+      .finally(() => { if (alive) setEventsLoading(false); });
+    api.me().then(account => {
       if (!alive) return;
-      if (eventList.status === 'fulfilled') setEvents(eventList.value);
-      else setEventsError(eventList.reason.message);
-      if (account.status === 'fulfilled') setUser(account.value);
-      setLoading(false);
-    });
+      setUser(account);
+      setFavorites(account?.favorites ?? []);
+    })
+      .catch(() => {}).finally(() => { if (alive) setLoading(false); });
     return()=>{alive=false;};
   },[]);
   useEffect(() => {
-    if (!user) return;
+    if (!user || !bookingView) return;
     let active = true;
-    api.favorites().then(list => { if (active) setFavorites(list); }).catch(() => {});
     api.bookings().then(list => {
       if (active) { setBookings(list); setBookingState('ready'); }
     }).catch(() => { if (active) setBookingState('error'); });
     return () => { active = false; };
-  }, [user]);
+  }, [user, bookingView]);
   useEffect(() => {
     if (!isDemo) return;
     const refresh = event => {
@@ -117,7 +144,8 @@ function App() {
     let current = true;
     let request = 0;
     const selection = liveStaff ? { staff: true, token: api.sessionToken() } : liveCatalog ? { catalog: true } : { eventId: liveEventId };
-    const onChange = () => {
+    const onChange = reason => {
+      if (reason === 'initial-subscription' && (liveCatalog || liveStaff)) return;
       const revision = ++request;
       if (liveStaff) {
         Promise.all([api.organizerEvents(), api.organizerBookings(), api.stats()])
@@ -141,10 +169,9 @@ function App() {
         });
       }
     };
-    if (liveCatalog) onChange();
     const stop = subscribeToChanges(API_URL, selection, onChange, status => setRealtime({ scope: liveScope, status }));
     return () => { current = false; stop(); };
-  }, [liveScope, liveEventId, liveStaff, liveCatalog, route]);
+  }, [liveScope, liveEventId, liveStaff, liveCatalog]);
   useEffect(() => {
     if (!organizerMode || !staff) return;
     let active = true;
@@ -171,7 +198,7 @@ function App() {
     const u = mode === 'register'
       ? hosting ? await api.registerOrganizer(data) : await api.register(data.name, data.email, data.password)
       : await api.login(data.email, data.password, hosting);
-    setStaffEvents(null);setStaffUsers([]);setStaffError('');setFavorites([]);setBookings([]);setBookingState('loading');
+    setStaffEvents(null);setStaffUsers([]);setStaffError('');setFavorites(u.favorites ?? []);setBookings([]);setBookingState('loading');
     setUser(u);
     notify(`Welcome, ${u.name.split(' ')[0]}!`);
     const creating = route === '/organizer/new' || afterLogin === '/organizer/new';
@@ -242,9 +269,12 @@ function App() {
   const profileSave=async values=>{const u=await api.updateProfile(values);setUser(u);notify('Profile updated successfully.');};
 
   const filtered=useMemo(()=>{
-    let list=events.filter(e=>{
-      const matches=[e.title,e.category,e.city,e.venue,e.description].some(x=>String(x||'').toLowerCase().includes(search.trim().toLowerCase()));
-      return matches&&(city==='All'||e.city===city)&&(category==='All'||e.category===category)&&(!maxPrice||e.price<=Number(maxPrice))&&(!startDate||e.date>=startDate)&&(!endDate||e.date<=endDate)&&(!(onlyFavorites||route==='/favorites')||favorites.includes(e.id));
+    if (route !== '/events' && route !== '/favorites') return [];
+    const query = search.trim().toLowerCase();
+    const saved = new Set(favorites);
+    const list=events.filter(e=>{
+      const matches=!query||[e.title,e.category,e.city,e.venue,e.description].some(x=>String(x||'').toLowerCase().includes(query));
+      return matches&&(city==='All'||e.city===city)&&(category==='All'||e.category===category)&&(!maxPrice||e.price<=Number(maxPrice))&&(!startDate||e.date>=startDate)&&(!endDate||e.date<=endDate)&&(!(onlyFavorites||route==='/favorites')||saved.has(e.id));
     });
     if(sort==='price-low')list.sort((a,b)=>a.price-b.price);
     else if(sort==='price-high')list.sort((a,b)=>b.price-a.price);
@@ -287,15 +317,15 @@ function App() {
       </nav>}
     </header>
 
-    <main>
+    <main><Suspense fallback={<div className="loading-screen" role="status"><LoaderCircle className="spin"/> Loading page…</div>}>
       {route==='/about'?<AboutPage createPath={createPath}/>:
        route==='/services'?<ServicesPage createPath={createPath}/>:
        route==='/contact'?<ContactPage createPath={createPath}/>:
-       loading?<div className="loading-screen"><LoaderCircle className="spin"/><span>Setting the stage...</span></div>:
-       eventsError&&publicEvents?<Empty icon={AlertCircle} title="Events could not load" text={eventsError} action={()=>refreshEvents().catch(error=>notify(error.message))} actionText="Try again"/>:
-       route==='/'?<Home events={events} eventsError={eventsError} onRetry={()=>refreshEvents().catch(error=>notify(error.message))} nav={nav} onCreate={startCreating} onCategory={c=>{setCategory(c);nav('/events');}} onCity={c=>{setCity(c);nav('/events');}} onFavorite={toggleFavorite} favorites={favorites}/>:
+       route==='/'?<Home events={events} eventsLoading={eventsLoading} eventsError={eventsError} onRetry={()=>refreshEvents().catch(error=>notify(error.message))} nav={nav} onCreate={startCreating} onCategory={c=>{setCategory(c);nav('/events');}} onCity={c=>{setCity(c);nav('/events');}} onFavorite={toggleFavorite} favorites={favorites}/>:
+       (route!=='/events' && (loading || (eventsLoading && publicEvents)))?<div className="loading-screen"><LoaderCircle className="spin"/><span>Setting the stage...</span></div>:
+       eventsError&&publicEvents&&route!=='/events'?<Empty icon={AlertCircle} title="Events could not load" text={eventsError} action={()=>refreshEvents().catch(error=>notify(error.message))} actionText="Try again"/>:
        route==='/favorites'&&!user?<Empty icon={Heart} title="Sign in to view saved events" action={()=>requireLogin(route)} actionText="Sign in"/>:
-       route==='/events'||route==='/favorites'?<Discover title={route==='/favorites'?'Saved events':'Discover events'} items={filtered} totalEvents={events.length} category={category} setCategory={setCategory} search={search} setSearch={setSearch} city={city} setCity={setCity} cityOptions={['All',...new Set([...cities.slice(1),...events.map(item=>item.city)])]} sort={sort} setSort={setSort} maxPrice={maxPrice} setMaxPrice={setMaxPrice} {...dateFilters} onlyFavorites={route==='/favorites'||onlyFavorites} setOnlyFavorites={setOnlyFavorites} nav={nav} favorites={favorites} onFavorite={toggleFavorite} isSavedPage={route==='/favorites'}/>:
+       route==='/events'||route==='/favorites'?<Discover loading={eventsLoading} error={eventsError} onRetry={()=>refreshEvents().catch(error=>notify(error.message))} title={route==='/favorites'?'Saved events':'Discover events'} items={filtered} totalEvents={events.length} category={category} setCategory={setCategory} search={search} setSearch={setSearch} city={city} setCity={setCity} cityOptions={['All',...new Set([...cities.slice(1),...events.map(item=>item.city)])]} sort={sort} setSort={setSort} maxPrice={maxPrice} setMaxPrice={setMaxPrice} {...dateFilters} onlyFavorites={route==='/favorites'||onlyFavorites} setOnlyFavorites={setOnlyFavorites} nav={nav} favorites={favorites} onFavorite={toggleFavorite} isSavedPage={route==='/favorites'}/>:
        detailId?<EventDetail key={detailId} event={event} nav={nav} onBook={startCheckout} isFavorite={favorites.includes(detailId)} onFavorite={()=>toggleFavorite(detailId)}/>:
        checkoutId?<Checkout key={route} event={event} route={route} user={user} onBook={finishBooking} nav={nav} requireLogin={requireLogin}/>:
        route==='/tickets'||route==='/dashboard'||ticketId?
@@ -307,13 +337,13 @@ function App() {
        route==='/login'||route==='/register'||hosting?<Auth key={route} hosting={hosting} mode={route==='/register'||route==='/host/register'?'register':'login'} nav={nav} onSubmit={handleAuth}/>:
        organizerMode?(staff?<OrganizerDashboard route={route} nav={nav} user={user} events={staffEvents} bookings={staffBookings} stats={staffStats} users={staffUsers} error={staffError} categories={categories.map(category=>category.name)} cities={cities.slice(1)} onSave={saveEvent} onDelete={deleteEvent} onCheckin={checkin} onAdminCancellation={cancelAsAdmin} onReview={reviewOrganizer} onRefreshUsers={refreshUsers}/>:route==='/organizer/new'?<Auth hosting mode="login" nav={nav} onSubmit={handleAuth}/>:<AccessDenied nav={nav}/>):
        <AccessDenied nav={nav} title="Page not found" />}
-    </main>
+    </Suspense></main>
     <SiteFooter createPath={createPath} organiserPath={staff?'/organizer':'/host'}/>
     {toast&&<div className="toast" role="status"><Sparkles size={17}/>{toast}<button onClick={()=>setToast('')} aria-label="Dismiss"><X size={14}/></button></div>}
   </div>;
 }
 
-function Home({events,eventsError,onRetry,nav,onCategory,onCity,onCreate,onFavorite,favorites}) {
+function Home({events,eventsLoading,eventsError,onRetry,nav,onCategory,onCity,onCreate,onFavorite,favorites}) {
   const ticketRef = useRef(null);
   const upcoming = events.filter(event => event.date >= localDateKey()).sort((a,b)=>a.date.localeCompare(b.date));
   const featured = events.filter(event => event.featured).slice(0,4);
@@ -322,7 +352,10 @@ function Home({events,eventsError,onRetry,nav,onCategory,onCity,onCreate,onFavor
   const eventCards = list => list.map(event=><EventCard key={event.id} event={event} nav={nav} onFavorite={onFavorite} isFavorite={favorites.includes(event.id)}/>);
   return <>
     <section className="hero contain" onPointerMove={e=>{if(e.pointerType!=='mouse'||!ticketRef.current||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect();ticketRef.current.style.setProperty('--mx',`${((e.clientX-r.left)/r.width-.5)*12}deg`);ticketRef.current.style.setProperty('--my',`${((e.clientY-r.top)/r.height-.5)*-8}deg`);}} onPointerLeave={()=>{if(ticketRef.current){ticketRef.current.style.setProperty('--mx','0deg');ticketRef.current.style.setProperty('--my','0deg');}}}>
-      <div className="hero-photo"/><div className="hero-shade"/><div className="hero-orb hero-orb-a"/><div className="hero-orb hero-orb-b"/>
+      <picture className="hero-photo">
+        <source media={heroMedia.mobileQuery} srcSet={heroMedia.mobile} width="640" height="672" />
+        <img src={heroMedia.medium} srcSet={heroMedia.srcSet} sizes={heroMedia.sizes} width="1200" height="672" alt="" fetchPriority="high" />
+      </picture><div className="hero-shade"/><div className="hero-orb hero-orb-a"/><div className="hero-orb hero-orb-b"/>
       <div className="hero-content">
         <div className="eyebrow"><span className="pulse-dot"/> CURATED EXPERIENCES IN PAKISTAN</div>
         <h1>Don't just go out.<br/><em>Feel something.</em></h1>
@@ -335,18 +368,30 @@ function Home({events,eventsError,onRetry,nav,onCategory,onCity,onCreate,onFavor
       </div>
     </section>
     <section className="search-ribbon contain"><div><span className="mini-label">FIND YOUR NEXT EVENT</span><h2>What are you in the mood for?</h2></div><div className="ribbon-actions"><button onClick={()=>nav('/events')}><Search size={18}/> Search events <ArrowRight size={18}/></button></div></section>
-    {featured.length>0&&<section className="section contain"><SectionHeader title="Featured experiences" action={()=>nav('/events')}/><div className="event-grid">{eventCards(featured)}</div></section>}
-    <section className="section contain"><SectionHeader title="Upcoming events" action={()=>nav('/events')}/>{eventsError?<Empty icon={AlertCircle} title="Events could not load" text={eventsError} action={onRetry} actionText="Try again"/>:upcoming.length?<div className="event-grid">{eventCards(upcoming.slice(0,4))}</div>:<p className="bodycopy">There are no upcoming events on the calendar.</p>}</section>
+    <div className="home-catalogue" aria-busy={eventsLoading}>
+      {eventsLoading ? <section className="section contain" aria-label="Event catalogue"><p className="bodycopy" role="status">Loading events…</p></section> : <>
+        {featured.length>0&&<section className="section contain"><SectionHeader title="Featured experiences" action={()=>nav('/events')}/><div className="event-grid">{eventCards(featured)}</div></section>}
+        <section className="section contain"><SectionHeader title="Upcoming events" action={()=>nav('/events')}/>{eventsError?<Empty icon={AlertCircle} title="Events could not load" text={eventsError} action={onRetry} actionText="Try again"/>:upcoming.length?<div className="event-grid">{eventCards(upcoming.slice(0,4))}</div>:<p className="bodycopy">There are no upcoming events on the calendar.</p>}</section>
+      </>}
+    </div>
     {isDemo&&<section className="section contain"><SectionHeader title="Trending events" action={()=>nav('/events')}/>{trending.length?<div className="event-grid">{eventCards(trending)}</div>:<p className="bodycopy">Upcoming events will appear here as demo tickets are booked.</p>}</section>}
     <section className="section contain"><SectionHeader kicker="PICK YOUR PASSION" title="Explore by category" subtitle="Something unforgettable for every kind of person."/><div className="category-grid">{categories.map(({name,subtitle,icon:Icon},i)=><button key={name} className={'category-card cat-'+i} onClick={()=>onCategory(name)}><span className="cat-icon"><Icon size={22}/></span><b>{name}</b><small>{subtitle}</small><ArrowRight className="cat-arrow" size={17}/></button>)}</div></section>
-    <section className="section contain"><SectionHeader kicker="YOUR CITY, YOUR EVENTS" title="Explore popular cities"/><div className="city-grid">{[['Lahore','https://images.unsplash.com/photo-1596211486633-7e9e99a2e763?w=900&q=85'],['Karachi','https://images.unsplash.com/photo-1627556704290-e17d7b18345f?w=900&q=85'],['Islamabad','https://images.unsplash.com/photo-1571568586639-7f2c26d60823?w=900&q=85'],['Faisalabad','https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=900&q=85']].map(([c,img])=><button key={c} className="city-card" onClick={()=>onCity(c)}><img src={img} alt="" loading="lazy" decoding="async" onError={failure=>{failure.currentTarget.hidden=true;}}/><div><MapPin size={18}/><b>{c}</b><span>Explore events <ArrowRight size={15}/></span></div></button>)}</div></section>
+    <section className="section contain"><SectionHeader kicker="YOUR CITY, YOUR EVENTS" title="Explore popular cities"/><div className="city-grid">{cities.slice(1).map(city => {
+      const base = `./assets/city-${city.toLowerCase()}`;
+      const small = cityImages[`${base}-320.webp`];
+      const large = cityImages[`${base}-640.webp`];
+      return <button key={city} className="city-card" onClick={() => onCity(city)}>
+        {small && <img src={small} srcSet={`${small} 320w, ${large} 640w`} sizes={cardImageSizes} width="320" height="205" alt="" loading="lazy" decoding="async" />}
+        <div><MapPin size={18}/><b>{city}</b><span>Explore events <ArrowRight size={15}/></span></div>
+      </button>;
+    })}</div></section>
     <section className="how-it-works contain"><div><span className="mini-label">BOOKING MADE SIMPLE</span><h2>Three steps to your next memory.</h2><p>Explore, choose your ticket, and get your digital pass. No unnecessary complications.</p></div><div className="how-cards">{[[Search,'01','Discover','Find exciting events by location, interest and budget.'],[Ticket,'02','Book tickets','Choose your ticket category and quantity.'],[QrCode,'03','Show up','Use your QR ticket for check-in.']].map(([Icon,num,title,sub])=><div className="how-card" key={num}><Icon size={26}/><span>{num}</span><b>{title}</b><p>{sub}</p></div>)}</div></section>
     <section className="cta contain"><div><span className="mini-label">LET'S MAKE MEMORIES</span><h2>Your next experience is waiting<span>.</span></h2><p>Find local concerts, meetups, festivals, and more. Make every weekend count.</p></div><button className="btn btn-coral" onClick={()=>nav('/events')}>Find events <ArrowRight size={18}/></button></section>
   </>;
 }
 function SectionHeader({kicker,title,subtitle,action}) {return <div className="section-head"><div>{kicker&&<span className="mini-label">{kicker}</span>}<h2>{title}<span>.</span></h2>{subtitle&&<p>{subtitle}</p>}</div>{action&&<button className="text-action" onClick={action}>View all events <ArrowRight size={17}/></button>}</div>}
-function EventCard({event,nav,onFavorite,isFavorite}) {return <article className="event-card"><div className="card-cover"><button className="card-image-btn" onClick={()=>nav('/event/'+event.id)} aria-label={'View '+event.title}><span className="image-placeholder" aria-hidden="true"><Ticket size={36}/></span>{event.image&&<img key={event.image} src={mediaUrl(event.image)} alt="" loading="lazy" decoding="async" onError={failure=>{failure.currentTarget.hidden=true;}}/>}</button><span className="category-pill">{event.category}</span><button className={'heart-btn '+(isFavorite?'hearted':'')} onClick={()=>onFavorite(event.id)} aria-label={isFavorite?'Remove saved event':'Save event'} aria-pressed={isFavorite}><Heart size={17} fill={isFavorite?'currentColor':'none'}/></button></div><div className="card-body"><div className="card-date"><CalendarDays size={14}/>{dateLabel(event.date)} <span>·</span> <MapPin size={13}/>{event.city}</div><h3><button onClick={()=>nav('/event/'+event.id)}>{event.title}</button></h3><div className="card-foot"><div><small>STARTING FROM</small><strong>{money(event.price)}</strong></div><button onClick={()=>nav('/event/'+event.id)}>View tickets <ArrowRight size={16}/></button></div></div></article>}
-function Discover({title,items,totalEvents,category,setCategory,search,setSearch,city,setCity,cityOptions,sort,setSort,maxPrice,setMaxPrice,startDate,setStartDate,endDate,setEndDate,onlyFavorites,setOnlyFavorites,nav,favorites,onFavorite,isSavedPage}) {
+function EventCard({event,nav,onFavorite,isFavorite}) {return <article className="event-card"><div className="card-cover"><button className="card-image-btn" onClick={()=>nav('/event/'+event.id)} aria-label={'View '+event.title}><span className="image-placeholder" aria-hidden="true"><Ticket size={36}/></span>{event.image&&<img key={event.image} src={mediaUrl(event.image)} srcSet={eventImageSources(event.image)} sizes={cardImageSizes} width="640" height="440" alt="" loading="lazy" decoding="async" onError={failure=>{failure.currentTarget.hidden=true;}}/>}</button><span className="category-pill">{event.category}</span><button className={'heart-btn '+(isFavorite?'hearted':'')} onClick={()=>onFavorite(event.id)} aria-label={isFavorite?'Remove saved event':'Save event'} aria-pressed={isFavorite}><Heart size={17} fill={isFavorite?'currentColor':'none'}/></button></div><div className="card-body"><div className="card-date"><CalendarDays size={14}/>{dateLabel(event.date)} <span>·</span> <MapPin size={13}/>{event.city}</div><h3><button onClick={()=>nav('/event/'+event.id)}>{event.title}</button></h3><div className="card-foot"><div><small>STARTING FROM</small><strong>{money(event.price)}</strong></div><button onClick={()=>nav('/event/'+event.id)}>View tickets <ArrowRight size={16}/></button></div></div></article>}
+function Discover({loading,error,onRetry,title,items,totalEvents,category,setCategory,search,setSearch,city,setCity,cityOptions,sort,setSort,maxPrice,setMaxPrice,startDate,setStartDate,endDate,setEndDate,onlyFavorites,setOnlyFavorites,nav,favorites,onFavorite,isSavedPage}) {
   return <div className="contain page-space"><div className="page-title"><span className="mini-label">YOUR WORLD OF EXPERIENCES</span><h1>{title}<span>.</span></h1><p>Find your people. Pick your moment. Book something memorable.</p></div>
     <div className="discovery-layout"><aside className="filters-panel"><div className="filters-head"><span><SlidersHorizontal size={18}/> Filters</span><button onClick={()=>{setSearch('');setCity('All');setCategory('All');setMaxPrice('');setStartDate('');setEndDate('');setSort('soonest');setOnlyFavorites(false);}}>Clear all</button></div>
       <label htmlFor="event-search">Search events</label><div className="input-with-icon"><Search size={17}/><input id="event-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Event, venue, city..."/></div>
@@ -358,8 +403,8 @@ function Discover({title,items,totalEvents,category,setCategory,search,setSearch
       {!isSavedPage&&<label className="checkbox-line"><input type="checkbox" checked={onlyFavorites} onChange={e=>setOnlyFavorites(e.target.checked)}/> Only saved events</label>}
       <div className="filter-note"><ShieldCheck size={20}/><p>{isDemo?'Reservations in the browser demo are simulated.':'EventHub records reservations. Payments are arranged outside the website.'}</p></div>
     </aside>
-    <section className="discovery-results"><div className="results-bar"><div><b>{items.length} events found</b><p>{isSavedPage?'Your bookmarked experiences':'Discover events across Pakistan'}</p></div><label>Sort by <select value={sort} onChange={e=>setSort(e.target.value)}><option value="soonest">Date: soonest</option><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
-      {items.length?<div className="event-grid results-grid">{items.map(e=><EventCard key={e.id} event={e} nav={nav} onFavorite={onFavorite} isFavorite={favorites.includes(e.id)}/>)}</div>:<Empty icon={Search} title={totalEvents?'No matching events':'No events available yet'} text={totalEvents?'Try a different city, category or search term.':'Published events will appear here when organisers add them.'} action={()=>{setSearch('');setCity('All');setCategory('All');setMaxPrice('');setStartDate('');setEndDate('');setOnlyFavorites(false);}} actionText="Reset filters"/>}
+    <section className="discovery-results"><div className="results-bar"><div><h2>{loading?'Loading events…':error?'Events unavailable':`${items.length} events found`}</h2><p>{isSavedPage?'Your bookmarked experiences':'Discover events across Pakistan'}</p></div><label>Sort by <select value={sort} onChange={e=>setSort(e.target.value)}><option value="soonest">Date: soonest</option><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
+      {error?<Empty icon={AlertCircle} title="Events could not load" text={error} action={onRetry} actionText="Try again"/>:loading?<div className="catalogue-loading" role="status">Loading event listings…</div>:items.length?<div className="event-grid results-grid">{items.map(e=><EventCard key={e.id} event={e} nav={nav} onFavorite={onFavorite} isFavorite={favorites.includes(e.id)}/>)}</div>:<Empty icon={Search} title={totalEvents?'No matching events':'No events available yet'} text={totalEvents?'Try a different city, category or search term.':'Published events will appear here when organisers add them.'} action={()=>{setSearch('');setCity('All');setCategory('All');setMaxPrice('');setStartDate('');setEndDate('');setOnlyFavorites(false);}} actionText="Reset filters"/>}
     </section></div>
   </div>;
 }

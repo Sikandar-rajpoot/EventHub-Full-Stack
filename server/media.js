@@ -44,8 +44,10 @@ function mountMedia(app, { auth, staff, wrap }) {
     if (!id) throw new HttpError(404, 'Image not found.');
     const media = await EventMedia.findOne({ _id: id, archivedAt: null }).select('+content');
     if (!media) throw new HttpError(404, 'Image not found.');
+    const width = ['320', '640', '960'].includes(req.query.w) ? Number(req.query.w) : null;
+    const content = width ? await sharp(media.content).resize({ width, withoutEnlargement: true }).webp({ quality: 74 }).toBuffer() : media.content;
     res.set({ 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' });
-    res.type('image/webp').send(media.content);
+    res.type('image/webp').send(content);
   }));
 
   app.delete('/api/organizer/media/:file', auth, staff, wrap(async (req, res) => {

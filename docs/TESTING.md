@@ -2,6 +2,31 @@
 
 Verification used isolated MongoDB databases and a disposable Compose project. The Windows runs used `npm.cmd` to avoid the PowerShell execution policy. The integration suite accepts either a local MongoDB executable or a test replica-set URI. Without either, Node reports the integration parent test as skipped.
 
+## Mobile performance and Atlas recovery — 14 December 2026
+
+The original local Express container returned HTTP 500 from both `/api/health` and `/api/events`; the Render endpoints returned 200 and the hosted catalogue reported one published event. The local API logs reported MongoDB server-selection errors. A private comparison showed that the running container used a different Atlas URI from the root `.env`. Both Windows and Docker initially received an Atlas TLS alert before password authentication. The saved URI later authenticated from a read-only Docker probe, and recreating the API picked it up. The live catalogue matched the published record in Atlas. The cause of the temporary TLS rejection and the original container password's validity were not independently established. No database records were edited during recovery.
+
+The warm baseline used Lighthouse 13.8.0, headless Chrome, the default mobile profile, and the old Docker production frontend after the API recovered. Three home runs scored **10, 51 and 48**. Median metrics were LCP **5.19 s**, FCP **3.18 s**, Speed Index **6.94 s**, TBT **27 ms**, and CLS **0.888**. The large TBT outlier was **7.70 s**. The CSS hero background was the recorded LCP element in two runs. The waterfall showed about **377 kB** of startup JavaScript, up to three catalogue GETs, render-blocking requests, and an HTTP 404 console error. Lighthouse estimated about **215 kB** unused JavaScript and **39 kB** unused CSS for the first view. These are audit estimates, not bundle removal targets.
+
+The optimized build renders the page shell independently of MongoDB responses, uses a high-priority responsive local WebP hero, and lazy-loads responsive city and event images. Login, checkout, event details, organiser tools, company pages and QR tickets load in route chunks. The two existing font families use local variable WOFF2 files. Nginx compresses text assets and caches fingerprinted files. Public catalogue GETs avoid CORS preflights, connected mode reports database outages explicitly, and the WebSocket reconnect path still refreshes data.
+
+The Lahore, Karachi and Islamabad city illustrations replace remote image URLs that returned HTTP 404. Photos are available under the Unsplash license. [Lahore](https://unsplash.com/photos/a-grand-mosque-illuminated-at-night-with-glowing-domes-urfPZaP-kuI) · [Karachi](https://unsplash.com/photos/beige-dome-building-1977Z0bAeu0) · [Islamabad](https://unsplash.com/photos/a-building-with-a-tower-OgP5pfVRdhk)
+
+| Warm mobile measure | Before | Final |
+| --- | ---: | ---: |
+| Home performance scores, three runs | 10, 51, 48 | 70, 98, 99 |
+| Home median performance | 48 | 98 |
+| Home median LCP | 5.19 s | 2.21 s |
+| Home median FCP | 3.18 s | 0.91 s |
+| Home median Speed Index | 6.94 s | 0.91 s |
+| Home median TBT | 27 ms | 87 ms |
+| Home median CLS | 0.888 | 0 |
+| Explore performance, one run | 68 | 100 |
+
+All three final home runs scored 100 for Accessibility, Best Practices and SEO. The mobile WebP was the final LCP element. The final waterfall recorded about 111 kB of script transfer, one catalogue GET, one render-blocking resource and no console findings on the three home runs. Lighthouse estimated about 52 kB of unused JavaScript and 12 kB of unused CSS. The lowest final home score coincided with 1.83 s of total blocking time, so the remaining performance variability is visible in the full reports. The intermediate audit's robots.txt problem and catalogue layout shift were corrected before the final audit.
+
+Commands included `npm.cmd --prefix client run lint`, `npm.cmd --prefix client test`, `npm.cmd --prefix client run build`, and `npm.cmd --prefix server test` with an isolated `MONGO_TEST_BINARY`. Lint and builds passed, along with 3 frontend tests and 23 backend tests, with zero failures or skips. Chromium run `dd359e29` verified authentication, organiser approval, publishing, media, seat booking, QR tickets, check-in and WebSocket updates in an isolated database. A separate read-only check loaded the existing Atlas event without console errors or extra catalogue requests. Lighthouse HTML and JSON evidence is saved locally under `.submission-verification/mobile-before-warm/` and `.submission-verification/mobile-final-warm/`.
+
 ## Organiser signup and approval verification
 
 The latest Windows run used `npm.cmd --prefix client run lint`, `npm.cmd --prefix client test`, `npm.cmd --prefix client run build`, and `npm.cmd --prefix server run check`. Lint, the production build and syntax checks passed. The frontend unit suite passed 3 tests. With `MONGO_TEST_BINARY` set to the local `mongod.exe`, `npm.cmd --prefix server test` passed 23 tests with zero failures and skips. This includes server validation, duplicate email handling, admin-only review, concurrent decisions, and compatibility with existing pending requests.

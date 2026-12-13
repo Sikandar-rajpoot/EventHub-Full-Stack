@@ -74,6 +74,7 @@ function createApp({ secret, origins, publish = () => {} }) {
   }));
 
   app.get('/api/health', wrap(async (_req, res) => {
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ ok: false, database: 'unavailable' });
     const status = await mongoose.connection.db.admin().command({ hello: 1 });
     const ready = Boolean((status.setName && status.isWritablePrimary) || status.msg === 'isdbgrid');
     res.status(ready ? 200 : 503).json({ ok: ready, database: ready ? 'ready' : 'unavailable' });
@@ -123,6 +124,7 @@ function createApp({ secret, origins, publish = () => {} }) {
   }));
 
   app.get('/api/events', wrap(async (req, res) => {
+    if (mongoose.connection.readyState !== 1) throw new HttpError(503, 'The event database is temporarily unavailable. Try again shortly.');
     const filters = Object.fromEntries(Object.entries(req.query).filter(([, value]) => typeof value === 'string'));
     const { q, city, category, sort, minPrice, maxPrice } = filters;
     const price = event => Math.min(...event.ticketTypes.map(tier => tier.price));
@@ -282,6 +284,11 @@ function createApp({ secret, origins, publish = () => {} }) {
     if (error.code === 11000) return res.status(409).json({ error: 'This record already exists.' });
     if (error instanceof HttpError || [400, 413, 415].includes(error.status)) {
       return res.status(error.status).json({ error: error instanceof HttpError ? error.message : 'Invalid request body.' });
+    }
+    if (['MongoServerSelectionError', 'MongooseServerSelectionError', 'MongoNetworkError', 'MongoNetworkTimeoutError',
+      'MongoNotConnectedError', 'MongoTopologyClosedError'].includes(error.name)) {
+      console.error('EventHub database unavailable:', error.name);
+      return res.status(503).json({ error: 'The EventHub database is temporarily unavailable. Try again shortly.' });
     }
     console.error('EventHub request failed:', error.name, error.code ?? '');
     res.status(500).json({ error: 'Unexpected server error.' });

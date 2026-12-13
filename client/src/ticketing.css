@@ -215,3 +215,14 @@
 .organizer-applications p { margin: 4px 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .organizer-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) { .organizer-signup-fields { grid-template-columns: 1fr; } }
+.results-bar h2 { margin: 0; font-size: 14px; }
+.catalogue-loading { min-height: 280px; display: grid; place-items: center; color: var(--muted); }
+.home-catalogue { display: flow-root; }
+.home-catalogue[aria-busy="true"] { min-block-size: 320px; }
+.city-card { background: radial-gradient(ellipse at 75% 15%, #25466a, #15213b 70%); }
+@media (max-width: 640px) {
+  .hero-orb { animation: none; filter: none; }
+  .hero-orb-a { background: radial-gradient(ellipse, rgba(255, 126, 92, .13), transparent 70%); }
+  .hero-orb-b { background: radial-gradient(ellipse, rgba(63, 230, 218, .15), transparent 70%); }
+  .filter-cats button, .filters-head button { min-height: 36px; }
+}

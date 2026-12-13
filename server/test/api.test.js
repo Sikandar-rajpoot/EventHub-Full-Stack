@@ -192,14 +192,17 @@ test('EventHub HTTP and WebSocket system with a MongoDB replica set', {
     assert.equal((await upload(customer, 'image/png', Buffer.from('unused'))).status, 403);
     assert.equal((await upload(organizer, 'image/png', Buffer.from('<svg></svg>'))).status, 415);
     assert.equal((await upload(organizer, 'image/png', Buffer.alloc(5 * 1024 * 1024 + 1))).status, 413);
-    const bytes = await sharp({ create: { width: 64, height: 32, channels: 3, background: '#426faa' } }).png().toBuffer();
+    const bytes = await sharp({ create: { width: 640, height: 320, channels: 3, background: '#426faa' } }).png().toBuffer();
     const uploaded = await upload(organizer, 'image/png', bytes);
     assert.equal(uploaded.status, 201);
     const { url } = await uploaded.json();
     const downloaded = await fetch(base + url);
     assert.equal(downloaded.status, 200);
     assert.equal(downloaded.headers.get('content-type'), 'image/webp');
-    assert.equal((await sharp(Buffer.from(await downloaded.arrayBuffer())).metadata()).width, 64);
+    assert.equal((await sharp(Buffer.from(await downloaded.arrayBuffer())).metadata()).width, 640);
+    const thumbnail = await fetch(base + url + '?w=320');
+    assert.equal(thumbnail.status, 200);
+    assert.equal((await sharp(Buffer.from(await thumbnail.arrayBuffer())).metadata()).width, 320);
     const legacy = await User.create({ name: 'Media Host', email: 'mediahost@example.test', passwordHash: await bcrypt.hash(password, 8),
       organizerRequestedAt: new Date() });
     const activated = await post('/admin/users/' + legacy.id + '/activate-organizer', admin);
