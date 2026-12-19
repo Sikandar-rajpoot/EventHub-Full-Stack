@@ -56,3 +56,9 @@ Alternatively set `MONGODB_TEST_URI` to a disposable replica set. Integration te
 - [Final submission checklist](docs/FINAL_SUBMISSION_CHECKLIST.md)
 
 The GitHub workflow checks push and pull requests to `main`. Production publication remains a separate action. The supplied personal [GitHub repository](https://github.com/Sikandar-rajpoot/EventHub-Full-Stack) and [Vercel URL](https://eventhub-semester-project.vercel.app) are the current references. See the checklist for verification and Classroom requirements.
+## Project Demonstration
+
+**YouTube Video:** (https://drive.google.com/file/d/1fiikjL8qySjQ5VRzL6RK8yqsZCK4dbt0/view?usp=sharing)
+**Live Website:** https://eventhub-semester-project.vercel.app
+
+**Final Report:** [Download PDF](docs/EventHub_Final_Report.pdf)
